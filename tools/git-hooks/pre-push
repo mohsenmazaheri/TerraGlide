@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+# Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#
+# Local stand-in for a GitHub ruleset on main (not enforced on private repos of free accounts):
+# refuses direct pushes, force pushes and deletion of an existing remote main. The first push that
+# creates main is allowed. Enable with:  git config core.hooksPath tools/git-hooks
+# One-off override (e.g. an emergency fix):  TG_ALLOW_MAIN_PUSH=1 git push ...
+
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  [ "${TG_ALLOW_MAIN_PUSH:-0}" = "1" ] && continue
+  case "$remote_sha" in
+    $zero|"") ;;  # main does not exist on the remote yet: the initial push is fine
+    *)
+      echo "pre-push: direct pushes to main are blocked; push a branch and open a pull request." >&2
+      echo "          (override once with TG_ALLOW_MAIN_PUSH=1)" >&2
+      status=1
+      ;;
+  esac
+  case "$local_sha" in
+    $zero) echo "pre-push: deleting main is blocked." >&2; status=1 ;;
+  esac
+done
+exit $status

@@ -1,0 +1,17 @@
+# Normalize line endings: LF in the repository and on Linux; Windows-only scripts keep CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.tif binary
+*.gpkg binary
+*.mbtiles binary
+*.pmtiles binary

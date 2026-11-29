@@ -1,0 +1,23 @@
+# Offline map data (large, rebuilt by tools/fetch-demo-tehran.sh) — only the README is tracked
+/data/*
+!/data/README.md
+
+# Build output
+/build/
+/out/
+CMakeUserPresets.json
+vcpkg_installed/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+.DS_Store
