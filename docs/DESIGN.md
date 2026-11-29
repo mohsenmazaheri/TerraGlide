@@ -24,7 +24,7 @@
 
 | بخش | انتخاب | توضیح |
 |---|---|---|
-| زبان و فریم‌ورک | **C++17/20 + Qt 6.8 LTS (Widgets)** | LGPL، لینک دینامیک |
+| زبان و فریم‌ورک | **C++20 + Qt 6 (حداقل 6.8 LTS، Widgets)** | LGPL، لینک دینامیک |
 | نقشه سه‌بعدی | **osgEarth 3.x** روی OpenSceneGraph 3.6 (OpenGL) | بالغ، ترِین/تصویر/لایه برداری؛ پشت `IMapRenderer` تا در آینده **Rocky** (Vulkan) قابل جایگزینی باشد |
 | نقشه دوبعدی | **MapLibre Native Qt** (`QMapLibre`) | نقشه شهری برداری، سبک JSON محلی، کاملاً آفلاین |
 | ارتفاع (DEM) | **Copernicus GLO-30** → COG با overview | دقت ۳۰ متر، مجوز رایگان (تجاری هم) با ذکر منبع؛ DEM دقیق‌تر کارفرما روی آن قرار می‌گیرد |
@@ -34,7 +34,7 @@
 | عوارض/برچسب سه‌بعدی | **ogr2ogr** → GeoPackage (جاده‌ها، مکان‌ها) | خوانش مطمئن با OGR در osgEarth |
 | آماده‌سازی | **GDAL 3.x، PROJ، QGIS**؛ محیط conda-forge با micromamba (`gdal`, `osmium-tool`, `pmtiles`) | اسکریپت‌های `tools/`؛ همان دستورها روی لینوکس |
 | ژئودزی | **GeographicLib** | WGS84 ↔ ECEF ↔ ENU، ژئوئید EGM2008 |
-| ساخت | **CMake + vcpkg (manifest)** | MSVC 2022 / GCC 13+ / Clang |
+| ساخت | **CMake (Presets) + Ninja**؛ vcpkg (manifest) از فاز ۳ برای osgEarth و MapLibre | MSVC 2022 / GCC 13+ / Clang؛ C++20؛ CI: Ubuntu GCC + Windows MSVC با Qt 6.8.3؛ محلی: Qt 6.12 MinGW 13.1 |
 | ترجمه | **Qt Linguist** (`.ts` → `.qm`) | تعویض زبان در زمان اجرا |
 | تست | **Qt Test** یا GoogleTest | برای geocore، sim، i18n، data |
 
@@ -259,7 +259,7 @@ QObject::connect(view, &TerraGlide::MapSimWidget::stateChanged,
 | فاز | کار | وضعیت |
 |---|---|---|
 | 0 | سند طراحی | ✅ |
-| 1 | اسکلت پروژه: CMake، vcpkg، ماژول‌ها، demo، تست، CI | ⏳ |
+| 1 | اسکلت پروژه: CMake، ماژول‌ها، demo، تست، CI — vcpkg همراه osgEarth/MapLibre در فاز ۳ اضافه می‌شود | ✅ |
 | 2 | PoC داده: آماده‌سازی تایل یک شهر نمونه (DEM + تصویر + OSM) — تهران در `data/demo-tehran` (`data/README.md`) | ✅ |
 | 3 | نمای سه‌بعدی osgEarth در Qt + حالت Orbit | ⏳ |
 | 4 | شبیه‌ساز: SimulationState، FlightController، کنترل‌های Fly | ⏳ |

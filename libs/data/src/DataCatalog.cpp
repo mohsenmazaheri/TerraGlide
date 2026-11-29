@@ -1,0 +1,184 @@
+// Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
+// SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#include "terraglide/data/DataCatalog.h"
+
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSet>
+
+namespace TerraGlide {
+
+namespace {
+
+constexpr int SupportedVersion = 1;
+constexpr double DefaultHomeAltitudeM = 1500.0;
+
+std::optional<DataCatalog> fail(QString* error, const QString& message)
+{
+    if (error)
+        *error = message;
+    return std::nullopt;
+}
+
+} // namespace
+
+bool GeoBounds::isValid() const
+{
+    return west >= -180.0 && east <= 180.0 && south >= -90.0 && north <= 90.0 && west < east && south < north;
+}
+
+bool GeoBounds::contains(const GeoPoint& point) const
+{
+    return point.longitudeDeg >= west && point.longitudeDeg <= east && point.latitudeDeg >= south &&
+           point.latitudeDeg <= north;
+}
+
+GeoPoint GeoBounds::center() const
+{
+    return {(south + north) / 2.0, (west + east) / 2.0, 0.0};
+}
+
+QString layerKindToString(LayerKind kind)
+{
+    switch (kind) {
+    case LayerKind::Elevation: return QStringLiteral("elevation");
+    case LayerKind::Imagery: return QStringLiteral("imagery");
+    case LayerKind::Features: return QStringLiteral("features");
+    case LayerKind::VectorTiles: return QStringLiteral("vectorTiles");
+    }
+    return {};
+}
+
+std::optional<LayerKind> layerKindFromString(const QString& text)
+{
+    for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features, LayerKind::VectorTiles}) {
+        if (layerKindToString(kind) == text)
+            return kind;
+    }
+    return std::nullopt;
+}
+
+std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const QDir& dataRoot, QString* error)
+{
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
+    if (parseError.error != QJsonParseError::NoError)
+        return fail(error, QStringLiteral("invalid JSON: %1").arg(parseError.errorString()));
+    if (!doc.isObject())
+        return fail(error, QStringLiteral("the catalog must be a JSON object"));
+    const QJsonObject root = doc.object();
+
+    if (root.value(QLatin1String("version")).toInt() != SupportedVersion)
+        return fail(error, QStringLiteral("unsupported catalog version (expected %1)").arg(SupportedVersion));
+
+    DataCatalog catalog;
+    catalog.m_name = root.value(QLatin1String("name")).toString();
+    if (catalog.m_name.isEmpty())
+        return fail(error, QStringLiteral("\"name\" is required"));
+
+    const QJsonArray bounds = root.value(QLatin1String("bounds")).toArray();
+    if (bounds.size() != 4)
+        return fail(error, QStringLiteral("\"bounds\" must be [west, south, east, north]"));
+    for (const QJsonValue& value : bounds) {
+        if (!value.isDouble())
+            return fail(error, QStringLiteral("\"bounds\" must contain numbers"));
+    }
+    catalog.m_bounds = {bounds[0].toDouble(), bounds[1].toDouble(), bounds[2].toDouble(), bounds[3].toDouble()};
+    if (!catalog.m_bounds.isValid())
+        return fail(error, QStringLiteral("\"bounds\" is not a valid area"));
+
+    catalog.m_home = catalog.m_bounds.center();
+    catalog.m_home.altitudeM = DefaultHomeAltitudeM;
+    if (root.contains(QLatin1String("home"))) {
+        const QJsonObject home = root.value(QLatin1String("home")).toObject();
+        const GeoPoint point{home.value(QLatin1String("lat")).toDouble(qQNaN()),
+                             home.value(QLatin1String("lon")).toDouble(qQNaN()),
+                             home.value(QLatin1String("alt")).toDouble(DefaultHomeAltitudeM)};
+        if (!point.isValid())
+            return fail(error, QStringLiteral("\"home\" needs a valid lat and lon"));
+        catalog.m_home = point;
+    }
+
+    const QJsonArray layers = root.value(QLatin1String("layers")).toArray();
+    if (layers.isEmpty())
+        return fail(error, QStringLiteral("\"layers\" must list at least one layer"));
+
+    QSet<QString> ids;
+    for (const QJsonValue& value : layers) {
+        const QJsonObject object = value.toObject();
+        DataLayer layer;
+        layer.id = object.value(QLatin1String("id")).toString();
+        if (layer.id.isEmpty())
+            return fail(error, QStringLiteral("every layer needs an \"id\""));
+        if (ids.contains(layer.id))
+            return fail(error, QStringLiteral("duplicate layer id \"%1\"").arg(layer.id));
+        ids.insert(layer.id);
+
+        const auto kind = layerKindFromString(object.value(QLatin1String("kind")).toString());
+        if (!kind)
+            return fail(error, QStringLiteral("layer \"%1\": unknown \"kind\"").arg(layer.id));
+        layer.kind = *kind;
+
+        layer.relativePath = object.value(QLatin1String("path")).toString();
+        if (layer.relativePath.isEmpty())
+            return fail(error, QStringLiteral("layer \"%1\": \"path\" is required").arg(layer.id));
+        layer.absolutePath = QDir::cleanPath(dataRoot.absoluteFilePath(layer.relativePath));
+        layer.exists = QFileInfo(layer.absolutePath).isFile();
+        layer.verticalDatum = object.value(QLatin1String("verticalDatum")).toString();
+        layer.attribution = object.value(QLatin1String("attribution")).toString();
+        catalog.m_layers.append(layer);
+    }
+    return catalog;
+}
+
+std::optional<DataCatalog> DataCatalog::load(const QString& catalogFile, const QDir& dataRoot, QString* error)
+{
+    QFile file(catalogFile);
+    if (!file.open(QIODevice::ReadOnly))
+        return fail(error, QStringLiteral("cannot open %1: %2").arg(catalogFile, file.errorString()));
+    return fromJson(file.readAll(), dataRoot, error);
+}
+
+const DataLayer* DataCatalog::layer(const QString& id) const
+{
+    for (const DataLayer& candidate : m_layers) {
+        if (candidate.id == id)
+            return &candidate;
+    }
+    return nullptr;
+}
+
+QList<DataLayer> DataCatalog::layersOf(LayerKind kind) const
+{
+    QList<DataLayer> result;
+    for (const DataLayer& candidate : m_layers) {
+        if (candidate.kind == kind)
+            result.append(candidate);
+    }
+    return result;
+}
+
+QStringList DataCatalog::missingFiles() const
+{
+    QStringList result;
+    for (const DataLayer& candidate : m_layers) {
+        if (!candidate.exists)
+            result.append(candidate.absolutePath);
+    }
+    return result;
+}
+
+QStringList DataCatalog::attributions() const
+{
+    QStringList result;
+    for (const DataLayer& candidate : m_layers) {
+        if (!candidate.attribution.isEmpty() && !result.contains(candidate.attribution))
+            result.append(candidate.attribution);
+    }
+    return result;
+}
+
+} // namespace TerraGlide
