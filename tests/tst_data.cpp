@@ -1,0 +1,139 @@
+// Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
+// SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#include "terraglide/data/DataCatalog.h"
+
+#include <QFile>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace TerraGlide;
+
+namespace {
+
+QByteArray catalogJson(const QByteArray& layers, const QByteArray& extra = {})
+{
+    return R"({"version": 1, "name": "Test", "bounds": [51.0, 35.0, 52.0, 36.0], )" + extra + R"("layers": )" +
+           layers + "}";
+}
+
+const QByteArray TwoLayers = R"([
+    {"id": "dem", "kind": "elevation", "path": "a/dem.tif", "verticalDatum": "EGM2008", "attribution": "Copernicus"},
+    {"id": "base", "kind": "vectorTiles", "path": "a/base.mbtiles", "attribution": "OSM"},
+    {"id": "places", "kind": "features", "path": "a/places.gpkg", "attribution": "OSM"}
+])";
+
+} // namespace
+
+class TestData : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void parsesACatalog()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        QVERIFY(QDir(root.path()).mkpath(QStringLiteral("a")));
+        QFile dem(root.filePath(QStringLiteral("a/dem.tif")));
+        QVERIFY(dem.open(QIODevice::WriteOnly));
+        dem.close();
+
+        QString error;
+        const auto catalog = DataCatalog::fromJson(catalogJson(TwoLayers), QDir(root.path()), &error);
+        QVERIFY2(catalog, qPrintable(error));
+        QCOMPARE(catalog->name(), QStringLiteral("Test"));
+        QCOMPARE(catalog->layers().size(), 3);
+
+        const DataLayer* demLayer = catalog->layer(QStringLiteral("dem"));
+        QVERIFY(demLayer);
+        QCOMPARE(demLayer->kind, LayerKind::Elevation);
+        QCOMPARE(demLayer->verticalDatum, QStringLiteral("EGM2008"));
+        QVERIFY(demLayer->exists);
+        QCOMPARE(demLayer->absolutePath, QDir::cleanPath(root.filePath(QStringLiteral("a/dem.tif"))));
+        QVERIFY(!catalog->layer(QStringLiteral("nope")));
+
+        QCOMPARE(catalog->missingFiles().size(), 2);
+        QCOMPARE(catalog->layersOf(LayerKind::VectorTiles).size(), 1);
+        QCOMPARE(catalog->attributions(), QStringList({QStringLiteral("Copernicus"), QStringLiteral("OSM")}));
+    }
+
+    void defaultsHomeToTheCenter()
+    {
+        const auto catalog = DataCatalog::fromJson(catalogJson(TwoLayers), QDir::current());
+        QVERIFY(catalog);
+        QCOMPARE(catalog->home().latitudeDeg, 35.5);
+        QCOMPARE(catalog->home().longitudeDeg, 51.5);
+        QVERIFY(catalog->home().altitudeM > 0.0);
+    }
+
+    void readsHome()
+    {
+        const auto catalog = DataCatalog::fromJson(
+            catalogJson(TwoLayers, R"("home": {"lat": 35.7, "lon": 51.34, "alt": 2500}, )"), QDir::current());
+        QVERIFY(catalog);
+        QCOMPARE(catalog->home(), GeoPoint({35.7, 51.34, 2500.0}));
+        QVERIFY(catalog->bounds().contains(catalog->home()));
+    }
+
+    void rejectsInvalidCatalogs_data()
+    {
+        QTest::addColumn<QByteArray>("json");
+        QTest::addColumn<QString>("message");
+        QTest::newRow("not json") << QByteArray("{") << QStringLiteral("invalid JSON");
+        QTest::newRow("array") << QByteArray("[]") << QStringLiteral("JSON object");
+        QTest::newRow("version") << QByteArray(R"({"version": 2})") << QStringLiteral("version");
+        QTest::newRow("name") << QByteArray(R"({"version": 1, "bounds": [0,0,1,1], "layers": []})")
+                              << QStringLiteral("name");
+        QTest::newRow("bounds order") << QByteArray(R"({"version": 1, "name": "x", "bounds": [52,35,51,36]})")
+                                      << QStringLiteral("bounds");
+        QTest::newRow("bounds type") << QByteArray(R"({"version": 1, "name": "x", "bounds": [0,0,"1",1]})")
+                                     << QStringLiteral("numbers");
+        QTest::newRow("no layers") << catalogJson("[]") << QStringLiteral("at least one layer");
+        QTest::newRow("duplicate id") << catalogJson(R"([{"id":"a","kind":"imagery","path":"x"},
+                                                         {"id":"a","kind":"imagery","path":"y"}])")
+                                      << QStringLiteral("duplicate");
+        QTest::newRow("unknown kind") << catalogJson(R"([{"id":"a","kind":"lidar","path":"x"}])")
+                                      << QStringLiteral("kind");
+        QTest::newRow("no path") << catalogJson(R"([{"id":"a","kind":"imagery"}])") << QStringLiteral("path");
+        QTest::newRow("bad home") << catalogJson(TwoLayers, R"("home": {"lat": 95, "lon": 51}, )")
+                                  << QStringLiteral("home");
+    }
+
+    void rejectsInvalidCatalogs()
+    {
+        QFETCH(QByteArray, json);
+        QFETCH(QString, message);
+        QString error;
+        QVERIFY(!DataCatalog::fromJson(json, QDir::current(), &error));
+        QVERIFY2(error.contains(message), qPrintable(error));
+    }
+
+    void convertsLayerKinds()
+    {
+        for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features, LayerKind::VectorTiles})
+            QCOMPARE(layerKindFromString(layerKindToString(kind)), kind);
+        QVERIFY(!layerKindFromString(QStringLiteral("Elevation")));
+    }
+
+    void loadsTheTehranDemoCatalog()
+    {
+        const QString file = QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/demo-tehran.json");
+        QString error;
+        const auto catalog = DataCatalog::load(file, QDir(QStringLiteral(TG_SOURCE_DIR "/data")), &error);
+        QVERIFY2(catalog, qPrintable(error));
+        QCOMPARE(catalog->layers().size(), 4);
+        QVERIFY(catalog->bounds().contains(catalog->home()));
+        QCOMPARE(catalog->layer(QStringLiteral("dem"))->verticalDatum, QStringLiteral("EGM2008"));
+        QCOMPARE(catalog->attributions().size(), 4);
+    }
+
+    void reportsUnreadableFiles()
+    {
+        QString error;
+        QVERIFY(!DataCatalog::load(QStringLiteral("does-not-exist.json"), QDir::current(), &error));
+        QVERIFY(error.contains(QStringLiteral("cannot open")));
+    }
+};
+
+QTEST_GUILESS_MAIN(TestData)
+#include "tst_data.moc"
