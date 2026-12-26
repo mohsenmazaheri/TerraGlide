@@ -84,7 +84,7 @@ public:
     static double light(osg::Vec3 normal)
     {
         normal.normalize();
-        return 0.60 + 0.46 * std::max(0.0F, normal * ToSun) + 0.06 * normal.z();
+        return 0.60 + 0.46 * static_cast<double>(std::max(0.0F, normal * ToSun)) + 0.06 * static_cast<double>(normal.z());
     }
 
     osg::ref_ptr<osg::Geometry> finish()
