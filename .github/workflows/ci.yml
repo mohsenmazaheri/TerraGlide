@@ -33,15 +33,11 @@ jobs:
         shell: bash -el {0}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: MSVC environment
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/checkout@v7
 
       # Qt, OpenSceneGraph, GDAL, ... from conda-forge, cached by the hash of environment.yml.
       - name: Dependencies
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@v3
         with:
           environment-file: environment.yml
           cache-environment: true
@@ -49,7 +45,7 @@ jobs:
       # Building osgEarth takes 15 to 40 minutes, so the result is kept, also when a later step fails.
       - name: Finished osgEarth build
         id: osgearth
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: osgearth.tar.gz
           key: osgearth-3.8.1-${{ runner.os }}-${{ hashFiles('environment.yml') }}
@@ -59,7 +55,7 @@ jobs:
 
       - name: Keep the osgEarth build
         if: steps.osgearth.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: osgearth.tar.gz
           key: ${{ steps.osgearth.outputs.cache-primary-key }}
