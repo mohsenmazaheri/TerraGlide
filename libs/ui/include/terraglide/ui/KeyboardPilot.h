@@ -12,9 +12,9 @@ namespace TerraGlide {
 class FlightControlPanel;
 class FlightController;
 
-/// Flies with the keyboard while `window` is active: arrow keys move the joystick, + and - change the
-/// speed, Page Up and Page Down the lift, Space pauses, Home restarts. Keys typed into sliders, number
-/// fields and lists keep their usual meaning there.
+/// Flies with the keyboard while `window` is active: arrow keys move the joystick, Page Up or W climbs and
+/// Page Down or S descends while held, + and - change the speed, Space pauses, Home restarts. Other keys
+/// typed into sliders, number fields and lists keep their usual meaning there.
 class KeyboardPilot : public QObject
 {
     Q_OBJECT
@@ -29,6 +29,7 @@ private:
     bool handlePress(int key, bool repeated);
     bool handleRelease(int key);
     void moveStick();
+    void moveClimb();
 
     QWidget* m_window;
     FlightController& m_controller;

@@ -90,7 +90,7 @@ private slots:
         const Enu moved = LocalFrame(Home).toEnu(state.position);
         QVERIFY2(std::abs(moved.east - 660.0) < 1.0, qPrintable(QString::number(moved.east))); // 11 m/s for a minute
         QVERIFY(std::abs(moved.north) < 1.0);
-        QVERIFY(std::abs(state.position.altitudeM - Home.altitudeM) < 5.0); // the start lift keeps the height
+        QVERIFY(std::abs(state.position.altitudeM - Home.altitudeM) < 0.5); // nobody touched the height
         QCOMPARE(state.headingDeg, 90.0);
         QVERIFY(std::abs(state.speedMps - 11.0) < 1e-6);
     }
@@ -122,15 +122,18 @@ private slots:
         QVERIFY(fast > ParagliderModel::effectiveAirspeedMps(controls));
     }
 
-    void sinksWithoutLiftAndMoreInTurns()
+    void climbsAndDescendsWithTheMotor()
     {
         SimulationState state = start(0.0);
         FlightControls controls;
-        controls.liftMps = 0.0;
+        controls.climb = 1.0;
         ParagliderModel().step(state, controls, {}, 10.0);
-        QVERIFY(state.position.altitudeM < Home.altitudeM - 5.0);
-        QVERIFY(ParagliderModel::sinkRateMps(10.5, 40.0) > ParagliderModel::sinkRateMps(10.5, 0.0));
-        QVERIFY(ParagliderModel::sinkRateMps(18.0, 0.0) > ParagliderModel::sinkRateMps(10.5, 0.0));
+        QVERIFY(state.position.altitudeM > Home.altitudeM + 70.0);
+        controls.climb = -1.0;
+        ParagliderModel().step(state, controls, {}, 20.0);
+        QVERIFY(state.position.altitudeM < Home.altitudeM - 60.0);
+        controls.climb = 5.0; // out of range
+        QCOMPARE(ParagliderModel::requestedClimbMps(controls), ParagliderModel::ClimbMps);
     }
 
     void driftsWithTheWind()
@@ -223,10 +226,69 @@ private slots:
         for (int i = 0; i < 40; ++i)
             controller.advance(Seconds(0.1));
         QVERIFY(controller.state().position.altitudeM >= 1000.0 + FlightController::MinimumClearanceM);
-        QVERIFY(controller.state().verticalSpeedMps >= 0.0);
+        QVERIFY(controller.state().verticalSpeedMps > -0.5);
         controller.setGroundHeight([](const GeoPoint&) { return std::nullopt; });
         controller.advance(Seconds(0.1));
         QVERIFY(!controller.state().heightAboveGroundM);
+    }
+
+    void fliesToTheChosenHeight()
+    {
+        FlightController controller;
+        controller.setGroundHeight([](const GeoPoint&) { return std::optional(1000.0); });
+        controller.placeAt({35.7, 51.4, 1300.0}, 0.0);
+        QCOMPARE(controller.targetHeight(), 300.0);
+        const auto fly = [&](double seconds) {
+            for (double t = 0.0; t < seconds; t += 0.05)
+                controller.advance(Seconds(0.05));
+        };
+        fly(20.0);
+        QVERIFY(std::abs(*controller.state().heightAboveGroundM - 300.0) < 0.5); // keeps its height by itself
+        controller.setTargetHeight(700.0);
+        fly(30.0);
+        QVERIFY2(std::abs(*controller.state().heightAboveGroundM - 700.0) < 2.0,
+                 qPrintable(QString::number(*controller.state().heightAboveGroundM)));
+        controller.setTargetHeight(1.0);
+        fly(40.0);
+        QVERIFY(*controller.state().heightAboveGroundM >= FlightController::MinimumClearanceM);
+        QVERIFY(*controller.state().heightAboveGroundM < FlightController::MinimumClearanceM + 3.0);
+
+        // The pilot climbs and lets go: the glider stays where it is then.
+        FlightControls up;
+        up.climb = 1.0;
+        controller.setControls(up);
+        fly(10.0);
+        controller.setControls({});
+        const double height = *controller.state().heightAboveGroundM;
+        QVERIFY(height > 80.0);
+        fly(20.0);
+        QVERIFY2(std::abs(*controller.state().heightAboveGroundM - height) < 15.0,
+                 qPrintable(QString::number(*controller.state().heightAboveGroundM - height)));
+
+        controller.setTimeScale(FlightController::MaximumTimeScale); // must not swing when time runs fast
+        controller.setTargetHeight(500.0);
+        fly(10.0);
+        QVERIFY(std::abs(*controller.state().heightAboveGroundM - 500.0) < 2.0);
+    }
+
+    void climbsOverBuildings()
+    {
+        // A block of 100 m height and 200 m depth, some way ahead.
+        const LocalFrame frame({35.7, 51.4, 0.0});
+        FlightController controller;
+        controller.setGroundHeight([](const GeoPoint&) { return std::optional(1000.0); });
+        controller.setRoofHeight([&frame](const GeoPoint& point) {
+            const double north = frame.toEnu(point).north;
+            return north > 200.0 && north < 400.0 ? std::optional(1100.0) : std::nullopt;
+        });
+        controller.placeAt({35.7, 51.4, 1040.0}, 0.0);
+        for (int i = 0; i < 1200; ++i) {
+            controller.advance(Seconds(0.05));
+            const double north = frame.toEnu(controller.state().position).north;
+            if (north > 200.0 && north < 400.0)
+                QVERIFY2(controller.state().position.altitudeM > 1100.0, qPrintable(QString::number(north)));
+        }
+        QVERIFY(std::abs(*controller.state().heightAboveGroundM - 40.0) < 2.0); // and back to the chosen height
     }
 
     void staysOnTheMap()

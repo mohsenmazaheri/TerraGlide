@@ -43,8 +43,8 @@
         <translation>صفحه‌کلید</translation>
     </message>
     <message>
-        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;More and less lift&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation>&lt;table cellspacing='8'&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;گردش به چپ و راست&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کاهش و افزایش ارتفاع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تندتر و کندتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;نیروی بالابر بیشتر و کمتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;توقف و ادامه&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;بازگشت به نقطه شروع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 تا F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تغییر دوربین&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;گردش به چپ و راست&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کاهش و افزایش ارتفاع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;اوج گرفتن تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کم کردن ارتفاع تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تندتر و کندتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;توقف و ادامه&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;بازگشت به نقطه شروع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 تا F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تغییر دوربین&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -130,12 +130,36 @@
         <translation>سرعت</translation>
     </message>
     <message>
-        <source>Lift</source>
-        <translation>نیروی بالابر</translation>
+        <source>Height</source>
+        <translation>ارتفاع</translation>
     </message>
     <message>
-        <source>Rising air or motor thrust</source>
-        <translation>جریان بالارونده هوا یا نیروی موتور</translation>
+        <source>Height above the ground: the glider flies there and stays there</source>
+        <translation>ارتفاع از سطح زمین: پاراگلایدر به این ارتفاع می‌رود و در آن می‌ماند</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>بالا</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>اوج گرفتن</translation>
+    </message>
+    <message>
+        <source>Climb while held (Page Up or W)</source>
+        <translation>تا وقتی نگه دارید، اوج می‌گیرد (Page Up یا W)</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>پایین</translation>
+    </message>
+    <message>
+        <source>Descend</source>
+        <translation>کم کردن ارتفاع</translation>
+    </message>
+    <message>
+        <source>Descend while held (Page Down or S)</source>
+        <translation>تا وقتی نگه دارید، پایین می‌آید (Page Down یا S)</translation>
     </message>
     <message>
         <source>Wind</source>
@@ -228,7 +252,6 @@
     </message>
     <message>
         <source>%1 m/s</source>
-        <extracomment>Climb or sink rate in metres per second</extracomment>
         <translation>%1 متر/ثانیه</translation>
     </message>
     <message>
@@ -283,6 +306,18 @@
     <message>
         <source>%1 m</source>
         <translation>%1 متر</translation>
+    </message>
+    <message>
+        <source>Lat</source>
+        <translation>عرض</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>طول</translation>
+    </message>
+    <message>
+        <source>Alt</source>
+        <translation>ارتفاع</translation>
     </message>
 </context>
 </TS>

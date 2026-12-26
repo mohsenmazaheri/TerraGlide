@@ -92,8 +92,9 @@ void MainWindow::createActions()
                         tr("<table cellspacing='8'>"
                            "<tr><td><b>← →</b></td><td>Turn left and right</td></tr>"
                            "<tr><td><b>↑ ↓</b></td><td>Dive and climb</td></tr>"
+                           "<tr><td><b>Page Up, W</b></td><td>Climb while held</td></tr>"
+                           "<tr><td><b>Page Down, S</b></td><td>Descend while held</td></tr>"
                            "<tr><td><b>+ −</b></td><td>Faster and slower</td></tr>"
-                           "<tr><td><b>Page Up, Page Down</b></td><td>More and less lift</td></tr>"
                            "<tr><td><b>Space</b></td><td>Pause and continue</td></tr>"
                            "<tr><td><b>Home</b></td><td>Back to the start</td></tr>"
                            "<tr><td><b>F1 to F4</b></td><td>Change the camera</td></tr></table>"),

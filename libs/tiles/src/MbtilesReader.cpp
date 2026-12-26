@@ -92,6 +92,20 @@ QByteArray MbtilesReader::tile(int zoom, int x, int y) const
     return gunzip(query.value(0).toByteArray());
 }
 
+void MbtilesReader::forEachTile(int zoom, const std::function<void(int, int, const QByteArray&)>& handler) const
+{
+    if (!m_open || zoom < 0 || zoom > 30)
+        return;
+    QSqlQuery query(QSqlDatabase::database(m_connection, false));
+    query.setForwardOnly(true);
+    query.prepare(QStringLiteral("SELECT tile_column, tile_row, tile_data FROM tiles WHERE zoom_level = ?"));
+    query.addBindValue(zoom);
+    if (!query.exec())
+        return;
+    while (query.next())
+        handler(query.value(0).toInt(), (1 << zoom) - 1 - query.value(1).toInt(), query.value(2).toByteArray());
+}
+
 QByteArray MbtilesReader::gunzip(const QByteArray& data)
 {
     if (data.size() < 2 || static_cast<uchar>(data[0]) != 0x1F || static_cast<uchar>(data[1]) != 0x8B)

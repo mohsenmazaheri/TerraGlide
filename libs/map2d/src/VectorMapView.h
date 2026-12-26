@@ -39,6 +39,8 @@ public:
 
     [[nodiscard]] const MapViewport& viewport() const { return m_viewport; }
     [[nodiscard]] bool isFollowing() const { return m_following; }
+    /// The lines of the position box: caption and value of latitude, longitude and altitude.
+    [[nodiscard]] QList<std::pair<QString, QString>> positionLines() const;
     [[nodiscard]] qsizetype placeCount() const { return m_places.size(); }
 
 protected:
@@ -57,6 +59,7 @@ private:
     void drawTrack(QPainter& painter);
     void drawGlider(QPainter& painter);
     void drawScale(QPainter& painter);
+    void drawPosition(QPainter& painter);
     [[nodiscard]] QRectF centreButton() const;
 
     MbtilesReader m_reader;

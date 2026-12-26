@@ -11,6 +11,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QOpenGLWidget>
+#include <QPushButton>
 #include <QSlider>
 #include <QTest>
 
@@ -69,6 +71,13 @@ private slots:
                 QTest::qWait(150);
             }
             QTRY_VERIFY2_WITH_TIMEOUT(colorsIn(view) > 250, map, 15000);
+            const QImage frame = qobject_cast<QOpenGLWidget*>(view)->grabFramebuffer();
+            int seeThrough = 0;
+            for (int y = 0; y < frame.height(); y += 3) {
+                for (int x = 0; x < frame.width(); x += 3)
+                    seeThrough += qAlpha(frame.pixel(x, y)) < 255;
+            }
+            QCOMPARE(seeThrough, 0); // else the window shines through and bright ground gets coloured dots
             QVERIFY(flight.state().heightAboveGroundM && *flight.state().heightAboveGroundM > 100.0);
         }
 
@@ -91,6 +100,36 @@ private slots:
         QTest::qWait(1000);
         QVERIFY(flight.state().speedMps > 20.0);
         QVERIFY(Wgs84::chordDistanceM(before, flight.state().position) > 250.0);
+
+        // The real button climbs, the slider goes low; the glider then flies over the roofs, not through them.
+        window.controls()->speedSlider()->setValue(40);
+        window.controls()->timeSlider()->setValue(1);
+        const IMapRenderer* map = window.mapSim()->mapRenderer();
+        QVERIFY(window.mapSim()->setPosition({40.1853, 44.5151, 1350.0})); // the opera of Yerevan
+        QTRY_VERIFY_WITH_TIMEOUT(map->roofHeight({40.1860, 44.5150, 0.0}), 15000);
+        const double height = *flight.state().heightAboveGroundM;
+        QTest::mousePress(window.controls()->climbButton(), Qt::LeftButton);
+        QTest::qWait(2000);
+        QTest::mouseRelease(window.controls()->climbButton(), Qt::LeftButton);
+        QVERIFY(*flight.state().heightAboveGroundM > height + 5.0);
+        window.controls()->heightSlider()->setValue(0);
+        QTRY_VERIFY_WITH_TIMEOUT(*flight.state().heightAboveGroundM < 60.0, 20000);
+        window.controls()->timeSlider()->setValue(4);
+        int overRoofs = 0;
+        double closest = 1000.0;
+        const auto watch = connect(&flight, &FlightController::stateChanged, this, [&](const SimulationState& state) {
+            if (const auto roof = map->roofHeight(state.position)) {
+                ++overRoofs;
+                closest = std::min(closest, state.position.altitudeM - *roof);
+            }
+        });
+        QTest::qWait(8000);
+        disconnect(watch);
+        qInfo() << "over roofs:" << overRoofs << "closest:" << closest << "m";
+        QVERIFY(overRoofs > 20);
+        QVERIFY2(closest > 0.0, qPrintable(QString::number(closest)));
+        if (const QString file = qEnvironmentVariable("TG_SAVE_WINDOW"); !file.isEmpty())
+            QVERIFY(window.grab().save(file));
 
         window.resize(1000, 700);
         QTest::qWait(300);

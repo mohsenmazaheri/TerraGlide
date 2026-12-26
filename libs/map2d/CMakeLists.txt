@@ -16,5 +16,5 @@ tg_add_library(map2d
         TerraGlide::sim
         TerraGlide::data
         Qt6::Widgets)
-target_link_libraries(tg_map2d PRIVATE TerraGlide::tiles)
+target_link_libraries(tg_map2d PRIVATE TerraGlide::i18n TerraGlide::tiles)
 target_include_directories(tg_map2d PRIVATE src INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)

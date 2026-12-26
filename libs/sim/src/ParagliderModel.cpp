@@ -19,11 +19,8 @@ constexpr double PitchTimeConstant = 0.5;
 constexpr double VerticalTimeConstant = 0.8;
 constexpr double MaximumPitchDeg = 14.0;
 constexpr double PitchSpeedShare = 0.35;     // full stick changes the airspeed by 35 %
-constexpr double DiveMps = 4.0;              // extra sink with the stick fully forward
-constexpr double PullMps = 2.5;              // extra climb with the stick fully back
-constexpr double TrimAirspeed = 10.5;
-constexpr double TrimSink = 1.05;
-constexpr double PolarFactor = 0.012;
+constexpr double DiveMps = 6.0;              // sink with the stick fully forward
+constexpr double PullMps = 5.0;              // climb with the stick fully back
 
 /// Moves `value` towards `target` as a first-order lag.
 double approach(double value, double target, double timeConstant, double dt)
@@ -33,11 +30,10 @@ double approach(double value, double target, double timeConstant, double dt)
 
 } // namespace
 
-double ParagliderModel::sinkRateMps(double airspeedMps, double bankDeg)
+double ParagliderModel::requestedClimbMps(const FlightControls& controls)
 {
-    const double offTrim = airspeedMps - TrimAirspeed;
-    const double level = TrimSink + PolarFactor * offTrim * offTrim;
-    return level / std::pow(std::cos(degreesToRadians(bankDeg)), 1.5);
+    const double pitch = std::clamp(controls.pitch, -1.0, 1.0);
+    return std::clamp(controls.climb, -1.0, 1.0) * ClimbMps - (pitch >= 0.0 ? DiveMps : PullMps) * pitch;
 }
 
 double ParagliderModel::effectiveAirspeedMps(const FlightControls& controls)
@@ -47,16 +43,17 @@ double ParagliderModel::effectiveAirspeedMps(const FlightControls& controls)
 }
 
 void ParagliderModel::step(SimulationState& state, const FlightControls& controls, const Wind& wind,
-                           double seconds) const
+                           double seconds, double correctionMps) const
 {
     if (!(seconds > 0.0))
         return;
     const int count = static_cast<int>(std::ceil(seconds / LongestSubStep));
     for (int i = 0; i < count; ++i)
-        subStep(state, controls, wind, seconds / count);
+        subStep(state, controls, wind, seconds / count, correctionMps);
 }
 
-void ParagliderModel::subStep(SimulationState& state, const FlightControls& controls, const Wind& wind, double dt)
+void ParagliderModel::subStep(SimulationState& state, const FlightControls& controls, const Wind& wind, double dt,
+                              double correctionMps)
 {
     const double turn = std::clamp(controls.turn, -1.0, 1.0);
     const double pitch = std::clamp(controls.pitch, -1.0, 1.0);
@@ -69,9 +66,7 @@ void ParagliderModel::subStep(SimulationState& state, const FlightControls& cont
     const double turnRate = Gravity * std::tan(degreesToRadians(state.rollDeg)) / airspeed;
     state.headingDeg = normalizeDegrees360(state.headingDeg + radiansToDegrees(turnRate) * dt);
 
-    const double stick = pitch >= 0.0 ? -DiveMps * pitch : -PullMps * pitch;
-    const double climb = controls.liftMps - sinkRateMps(airspeed, state.rollDeg) + stick;
-    state.verticalSpeedMps = approach(state.verticalSpeedMps, climb, VerticalTimeConstant, dt);
+    state.verticalSpeedMps = approach(state.verticalSpeedMps, requestedClimbMps(controls) + correctionMps, VerticalTimeConstant, dt);
 
     const double heading = degreesToRadians(state.headingDeg);
     const double windTo = degreesToRadians(wind.fromDeg + 180.0);

@@ -9,7 +9,7 @@
 namespace TerraGlide {
 
 namespace {
-constexpr int CoordinateDecimals = 4; // ~11 m
+constexpr int CoordinateDecimals = 5; // about 1 m: a flying glider changes it all the time
 constexpr double MpsToKmh = 3.6;
 } // namespace
 

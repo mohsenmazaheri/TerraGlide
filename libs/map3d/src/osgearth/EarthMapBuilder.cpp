@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "osgearth/EarthMapBuilder.h"
 
+#include "osgearth/StreetImageLayer.h"
+
 #include <osgEarth/Common>
 #include <osgEarth/GDAL>
 
@@ -20,7 +22,7 @@ std::string EarthMapBuilder::verticalDatumName(const QString& catalogValue)
     return catalogValue.trimmed().toLower().toStdString();
 }
 
-osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog)
+osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog, const std::shared_ptr<const City>& city)
 {
     initializeOsgEarth();
     osg::ref_ptr<osgEarth::Map> map = new osgEarth::Map();
@@ -49,9 +51,12 @@ osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog)
         }
         case LayerKind::Features:
         case LayerKind::VectorTiles:
-            break; // labels and roads: phases 5 and 6
+        case LayerKind::Buildings:
+            break; // part of the city
         }
     }
+    if (city)
+        map->addLayer(new StreetImageLayer(city));
     return map;
 }
 

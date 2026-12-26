@@ -4,6 +4,7 @@
 
 #include "terraglide/geocore/Angles.h"
 #include "terraglide/geocore/Geodesy.h"
+#include "terraglide/i18n/LocalFormat.h"
 #include "terraglide/tiles/LabelPlacer.h"
 
 #include <QLocale>
@@ -168,12 +169,14 @@ void VectorMapView::paintEvent(QPaintEvent*)
     drawTrack(painter);
     drawGlider(painter);
     drawScale(painter);
+    drawPosition(painter);
 }
 
 void VectorMapView::drawLabels(QPainter& painter, const QList<TileId>& tiles)
 {
     LabelPlacer placer(rect().adjusted(4, 4, -4, -4));
     placer.place(QRectF(m_viewport.toScreen(m_state.position) - QPointF(16, 16), QSizeF(32, 32)), 0.0);
+    placer.place(QRectF(12, 12, 190, 72), 0.0); // the position box
 
     const double zoom = m_viewport.zoom();
     QFont font = this->font();
@@ -303,6 +306,50 @@ void VectorMapView::drawScale(QPainter& painter)
         painter.drawEllipse(button.center(), 6.5, 6.5);
         for (const QPointF& d : {QPointF(1, 0), QPointF(-1, 0), QPointF(0, 1), QPointF(0, -1)})
             painter.drawLine(button.center() + d * 6.5, button.center() + d * 10.5);
+    }
+}
+
+QList<std::pair<QString, QString>> VectorMapView::positionLines() const
+{
+    const LocalFormat format{QLocale()};
+    const GeoPoint& at = m_state.position;
+    return {{tr("Lat"), format.latitude(at.latitudeDeg)},
+            {tr("Long"), format.longitude(at.longitudeDeg)},
+            {tr("Alt"), format.altitude(at.altitudeM)}};
+}
+
+/// Where the glider is right now, in the top left corner.
+void VectorMapView::drawPosition(QPainter& painter)
+{
+    constexpr double LineHeight = 20.0;
+    constexpr double Padding = 10.0;
+    const QList<std::pair<QString, QString>> lines = positionLines();
+    QFont captionFont = font();
+    captionFont.setPixelSize(12);
+    QFont valueFont = captionFont;
+    valueFont.setPixelSize(13);
+    valueFont.setBold(true);
+    double captions = 0.0;
+    double values = 0.0;
+    for (const auto& [caption, value] : lines) {
+        captions = std::max(captions, QFontMetricsF(captionFont).horizontalAdvance(caption));
+        values = std::max(values, QFontMetricsF(valueFont).horizontalAdvance(value));
+    }
+    values = std::ceil(values / 12.0) * 12.0; // the box must not tremble with the digits
+    const QRectF box(12.0, 12.0, 2.0 * Padding + captions + 10.0 + values, 2.0 * 6.0 + LineHeight * static_cast<double>(lines.size()));
+    painter.setPen(QPen(QColor(0, 0, 0, 45), 1.0));
+    painter.setBrush(QColor(255, 255, 255, 232));
+    painter.drawRoundedRect(box, 7, 7);
+
+    const bool mirrored = layoutDirection() == Qt::RightToLeft;
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const QRectF line(box.left() + Padding, box.top() + 6.0 + LineHeight * static_cast<double>(i), box.width() - 2.0 * Padding, LineHeight);
+        painter.setFont(captionFont);
+        painter.setPen(QColor(0x6B, 0x66, 0x5E));
+        painter.drawText(line, Qt::AlignAbsolute | Qt::AlignVCenter | (mirrored ? Qt::AlignRight : Qt::AlignLeft), lines[i].first);
+        painter.setFont(valueFont);
+        painter.setPen(Ink);
+        painter.drawText(line, Qt::AlignAbsolute | Qt::AlignVCenter | (mirrored ? Qt::AlignLeft : Qt::AlignRight), lines[i].second);
     }
 }
 

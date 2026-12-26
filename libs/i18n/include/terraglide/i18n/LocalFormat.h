@@ -19,8 +19,8 @@ class LocalFormat
 public:
     explicit LocalFormat(QLocale locale = QLocale()) : m_locale(std::move(locale)) {}
 
-    [[nodiscard]] QString latitude(double degrees) const;  ///< "35.6997° N"
-    [[nodiscard]] QString longitude(double degrees) const; ///< "51.3380° E"
+    [[nodiscard]] QString latitude(double degrees) const;  ///< "35.69970° N"
+    [[nodiscard]] QString longitude(double degrees) const; ///< "51.33800° E"
     [[nodiscard]] QString altitude(double metres) const;   ///< "2,500 m"
     [[nodiscard]] QString speed(double metresPerSecond) const; ///< "360 km/h"
     [[nodiscard]] QString verticalSpeed(double metresPerSecond) const; ///< "+1.5 m/s"

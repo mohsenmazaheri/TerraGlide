@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QString>
 
+#include <functional>
 #include <optional>
 
 namespace TerraGlide {
@@ -31,6 +32,9 @@ public:
 
     /// The uncompressed tile in XYZ numbering (y from the north); empty when the file has none.
     [[nodiscard]] QByteArray tile(int zoom, int x, int y) const;
+
+    /// Hands over every tile of a zoom level as stored (usually gzip data), in XYZ numbering.
+    void forEachTile(int zoom, const std::function<void(int x, int y, const QByteArray& data)>& handler) const;
 
     /// Unpacks gzip data; returns the input unchanged when it is not gzip, empty when it is damaged.
     static QByteArray gunzip(const QByteArray& data);

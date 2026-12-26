@@ -131,6 +131,13 @@ private slots:
         state.position = {40.2, 44.52, 1500.0};
         view.setState(state);
         QVERIFY(near(view.viewport().center(), state.position));
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        const auto lines = view.positionLines();
+        QCOMPARE(lines.size(), 3);
+        QCOMPARE(lines[0].second, QStringLiteral("40.20000° N"));
+        QCOMPARE(lines[1].second, QStringLiteral("44.52000° E"));
+        QCOMPARE(lines[2].second, QStringLiteral("1,500 m"));
+        QTRY_VERIFY_WITH_TIMEOUT(view.grab().toImage().pixelColor(18, 60).lightness() > 235, 2000); // the box itself
 
         // Dragging looks elsewhere until the centre button is clicked.
         QTest::mousePress(&view, Qt::LeftButton, {}, {200, 150});

@@ -15,8 +15,28 @@
   "home": {
     "lat": 35.735,
     "lon": 51.405,
-    "alt": 2450,
-    "heading": 8
+    "alt": 1800,
+    "heading": 300
+  },
+  "city": {
+    "lowFloors": [
+      2,
+      5
+    ],
+    "highFloors": [
+      4,
+      7
+    ],
+    "pitchedRoofs": 0.03,
+    "walls": [
+      "#e3d9c6",
+      "#d8c7a8",
+      "#cdb08a",
+      "#dcd8d0",
+      "#c2bbb0",
+      "#b98f6d",
+      "#ece6da"
+    ]
   },
   "layers": [
     {
@@ -50,6 +70,12 @@
       "kind": "vectorTiles",
       "path": "demo-tehran/basemap.mbtiles",
       "attribution": "© OpenStreetMap contributors, Protomaps"
+    },
+    {
+      "id": "buildings",
+      "kind": "buildings",
+      "path": "demo-tehran/buildings.mbtiles",
+      "attribution": "Microsoft Building Footprints (ODbL)"
     }
   ]
 }

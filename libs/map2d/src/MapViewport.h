@@ -3,6 +3,7 @@
 #pragma once
 
 #include "terraglide/geocore/GeoPoint.h"
+#include "terraglide/tiles/TileId.h"
 
 #include <QList>
 #include <QPointF>
@@ -10,16 +11,6 @@
 #include <QSize>
 
 namespace TerraGlide {
-
-struct TileId
-{
-    int zoom = 0;
-    int x = 0;
-    int y = 0;
-
-    friend bool operator==(const TileId&, const TileId&) = default;
-};
-size_t qHash(const TileId& id, size_t seed = 0);
 
 /// Which part of the web-mercator world a widget shows: centre, zoom (fractional) and size in pixels.
 class MapViewport

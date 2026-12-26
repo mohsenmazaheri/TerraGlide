@@ -8,13 +8,14 @@
 #     dem_context.tif      elevation of the wider region, ~90 m (the mountains on the horizon)
 #     imagery.tif          Sentinel-2 true colour of the city area, 10 m
 #     imagery_context.tif  the same for the wider region, 60 m
-#     basemap.mbtiles      OpenStreetMap vector tiles for the 2D map and the place names
+#     basemap.mbtiles      OpenStreetMap vector tiles for the 2D map, the place names and the 3D city
+#     buildings.mbtiles    only Tehran: OpenStreetMap buildings completed with Microsoft Building Footprints
 #
 # Needs curl, gdalwarp (GDAL >= 3.6) and a python with the `pmtiles` package on PATH. Easiest:
 #   micromamba create -p <env> -c conda-forge python=3.12 gdal pmtiles
 #   TG_ENV=<env> bash tools/fetch-demo-data.sh [tehran] [yerevan] [--force]
 #
-# Roughly 100 to 150 MB are downloaded per city; finished files are kept unless --force is given.
+# Roughly 100 to 150 MB are downloaded per city, 125 MB more for the buildings of Tehran; finished files are kept unless --force is given.
 set -euo pipefail
 
 FORCE=0; CITIES=()
@@ -43,6 +44,7 @@ export MSYS2_ARG_CONV_EXCL="/vsicurl/"   # keep Git Bash from rewriting GDAL vir
 export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_MAX_RETRY=8 GDAL_HTTP_RETRY_DELAY=3 GDAL_HTTP_MULTIRANGE=YES
 
 S2=/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs
+MS_BUILDINGS=https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Iran
 PROTOMAPS=${TG_PROTOMAPS_BUILD:-https://build.protomaps.com/20261226.pmtiles}
 
 native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
@@ -98,6 +100,17 @@ build_city() {
     python -I "$(native "$ROOT/tools/basemap/pmtiles_extract.py")" "$PROTOMAPS" "$(native "$out/basemap.mbtiles").part" \
       --bbox "${box// /,}" --maxzoom 15
     mv "$out/basemap.mbtiles.part" "$out/basemap.mbtiles"
+  fi
+  if [[ $city == tehran ]] && need "$out/buildings.mbtiles"; then
+    echo "== $city: buildings (OpenStreetMap has only some of them)"
+    local part name=4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz footprints=()
+    for part in 123003002/part-00025 123003003/part-00021; do
+      fetch "$MS_BUILDINGS/quadkey=$part-$name" "$RAW/ms-buildings/iran-${part%%/*}.csv.gz"
+      footprints+=("$(native "$RAW/ms-buildings/iran-${part%%/*}.csv.gz")")
+    done
+    python -I "$(native "$ROOT/tools/basemap/merge_buildings.py")" "$(native "$out/basemap.mbtiles")" \
+      "$(native "$out/buildings.mbtiles").part" "${footprints[@]}" --bbox "${box// /,}"
+    mv "$out/buildings.mbtiles.part" "$out/buildings.mbtiles"
   fi
   ls -la "$out"
 }
