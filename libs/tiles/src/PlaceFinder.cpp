@@ -21,6 +21,7 @@ using Category = PlaceFinder::Category;
 
 constexpr double DistrictRangeM = 900.0; ///< the map only has middle points: farther away it is a guess
 constexpr qsizetype ShortestSound = 3;
+constexpr double SameSound = 56.0; ///< score of a name that sounds the same in another script
 
 /// One street is cut into many pieces, one shop is on two tiles: pieces this close together are one place.
 constexpr double SameMainStreetM = 1500.0;
@@ -252,7 +253,7 @@ double soundScore(const QString& sounds, const QString& query, const QStringList
     if (sounds.isEmpty())
         return 0.0;
     if (sounds == query)
-        return 56.0;
+        return SameSound;
     const double extra = std::min(12.0, static_cast<double>(sounds.size() - query.size()));
     if (sounds.startsWith(query))
         return 40.0 - extra;
@@ -360,6 +361,8 @@ QList<PlaceFinder::Entry> PlaceFinder::find(const QString& text, const GeoPoint&
     const QStringList soundWords = sounds.split(u' ', Qt::SkipEmptyParts);
 
     QList<std::pair<double, qsizetype>> hits;
+    QList<std::pair<double, qsizetype>> alike; // only sounds similar
+    bool anyWritten = false;
     for (qsizetype i = 0; i < m_entries.size(); ++i) {
         const Entry& entry = m_entries[i];
         double score = 0.0;
@@ -367,15 +370,20 @@ QList<PlaceFinder::Entry> PlaceFinder::find(const QString& text, const GeoPoint&
             score = std::max(score, textScore(name, query, words));
         if (score < 99.0 && entry.cores.contains(compact))
             score = 99.0; // "azadi" means the tower as much as the park that is just called "Azadi"
-        if (score < 56.0 && sounds.size() >= ShortestSound) {
+        const bool written = score > 0.0;
+        if (score < SameSound && sounds.size() >= ShortestSound) {
             for (const QString& name : entry.sounds)
                 score = std::max(score, soundScore(name, sounds, soundWords));
         }
         if (score <= 0.0)
             continue;
-        score += entry.weight - std::min(5.0, metresBetween(near, entry.place.position) / 3000.0);
-        hits.append({score, i});
+        anyWritten |= written;
+        const double order =
+            score + entry.weight - std::min(5.0, metresBetween(near, entry.place.position) / 3000.0);
+        (written || score >= SameSound ? hits : alike).append({order, i});
     }
+    if (!anyWritten)
+        hits += alike; // the name is in another script; otherwise they are no company for real matches
     const auto better = [](const auto& a, const auto& b) {
         return a.first != b.first ? a.first > b.first : a.second < b.second;
     };

@@ -11,6 +11,7 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QImageWriter>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QOpenGLWidget>
@@ -156,10 +157,6 @@ private slots:
         window.show();
         flight.start();
         QVERIFY(QTest::qWaitForWindowActive(&window));
-        const auto save = [&window](const QString& name) {
-            const QString folder = qEnvironmentVariable("TG_SAVE_SEARCH");
-            return folder.isEmpty() || window.grab().save(folder + QLatin1Char('/') + name);
-        };
         struct Search
         {
             const char* map;
@@ -181,17 +178,79 @@ private slots:
                 QTest::sendKeyEvent(QTest::Click, field, Qt::Key_unknown, QString(letter), Qt::NoModifier);
             auto* list = window.findChild<QListWidget*>(QStringLiteral("placeMatches"));
             QTRY_VERIFY_WITH_TIMEOUT(list->isVisible() && list->currentRow() == 0, 8000);
-            const QString name = QString::fromLatin1(search.map) + QLatin1Char('-') + LanguageManager::code(search.language);
-            QVERIFY(save(name + QStringLiteral("-list.png")));
             QTest::keyClick(field, Qt::Key_Return);
             GeoPoint here = flight.state().position;
             here.altitudeM = 0.0;
             QVERIFY(Wgs84::chordDistanceM(here, search.place) < 1800.0);
             QVERIFY(!field->hasFocus());
             QVERIFY(showsTheMap(view));
-            if (qEnvironmentVariableIsSet("TG_SAVE_SEARCH"))
-                QTest::qWait(3000);
-            QVERIFY(save(name + QStringLiteral("-there.png")));
+        }
+    }
+
+    /// The pictures of the guides, in all languages: TG_PICTURES=docs/images bash tools/dev.sh window-test takesPictures
+    void takesPictures()
+    {
+        const QString folder = qEnvironmentVariable("TG_PICTURES");
+        if (folder.isEmpty())
+            QSKIP("TG_PICTURES names no folder");
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QStringLiteral(TG_SOURCE_DIR "/data"));
+        QWidget* view = window.mapSim()->mapRenderer()->widget();
+        window.showMaximized();
+        window.mapSim()->controller().start();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        const auto save = [&](const char* name, Language language) {
+            QImageWriter writer(QStringLiteral("%1/%2-%3.jpg").arg(folder, QLatin1String(name), LanguageManager::code(language)));
+            writer.setQuality(86);
+            writer.setOptimizedWrite(true);
+            writer.setProgressiveScanWrite(true);
+            return writer.write(window.grab().toImage().scaledToWidth(1600, Qt::SmoothTransformation));
+        };
+        auto* field = window.findChild<QLineEdit*>(QStringLiteral("placeSearch"));
+        auto* list = window.findChild<QListWidget*>(QStringLiteral("placeMatches"));
+        const auto type = [&](const QString& text) {
+            window.mapSim()->startSearch();
+            for (const QChar letter : text)
+                QTest::sendKeyEvent(QTest::Click, field, Qt::Key_unknown, QString(letter), Qt::NoModifier);
+            return QTest::qWaitFor([&] { return list->isVisible() && list->currentRow() == 0; }, 8000);
+        };
+        constexpr int AllStreetsMs = 14000; // the sharpest pictures of the ground come last
+
+        for (const char* map : {"yerevan", "tehran"}) {
+            QVERIFY(window.showMap(QLatin1String(map)));
+            QVERIFY(showsTheMap(view));
+            QTest::qWait(AllStreetsMs);
+            for (const Language language : LanguageManager::all()) {
+                QVERIFY(languages.setLanguage(language));
+                window.mapSim()->restart();
+                QTest::qWait(2500);
+                QVERIFY(save(map, language));
+            }
+        }
+
+        // Republic Square has a name in every language of the program.
+        QVERIFY(window.showMap(QStringLiteral("yerevan")));
+        bool first = true;
+        for (const auto& [language, name, begin] :
+             {std::tuple{Language::English, QStringLiteral("Republic Square"), QStringLiteral("repub")},
+              std::tuple{Language::Armenian, QStringLiteral("Հանրապետության հրապարակ"), QStringLiteral("հանրապ")},
+              std::tuple{Language::Persian, QStringLiteral("میدان جمهوری"), QStringLiteral("جمهوری")}}) {
+            QVERIFY(languages.setLanguage(language));
+            window.mapSim()->restart();
+            QTest::qWait(300);
+            QVERIFY(type(name));
+            QTest::keyClick(field, Qt::Key_Return);
+            QTest::qWait(first ? AllStreetsMs : 2500);
+            window.mapSim()->restart(); // it flew on while the map was loading
+            QVERIFY(type(name));
+            QTest::keyClick(field, Qt::Key_Return);
+            QTest::qWait(1500);
+            QVERIFY(type(begin));
+            QTest::qWait(1500);
+            QVERIFY(save("search", language));
+            QTest::keyClick(field, Qt::Key_Escape);
+            first = false;
         }
     }
 };

@@ -9,6 +9,8 @@ works without an internet connection. The program speaks English, Armenian and P
 
 ![Paraglider beside Milad Tower in Tehran, English interface](docs/images/tehran-en.jpg)
 
+![Searching for Republic Square in Yerevan; a pin marks it in the 3D view, English interface](docs/images/search-en.jpg)
+
 ## What it does
 
 - Fly between the buildings: real footprints from OpenStreetMap and Microsoft, streets with lanes and cars, parks,
@@ -71,6 +73,7 @@ project, choose Build > Reload CMake Presets after running the script, tick only
 on the page that opens and press **Configure Project**.
 
 `bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps and searches them in a real window.
+`TG_PICTURES=docs/images bash tools/dev.sh window-test takesPictures` takes the pictures of this page again.
 
 ## Use the widget in your own Qt program
 

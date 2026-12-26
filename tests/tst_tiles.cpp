@@ -169,6 +169,8 @@ private slots:
         QCOMPARE(finder->find(QStringLiteral("cascade hos"), here).size(), 1);
         QCOMPARE(finder->find(QStringLiteral("cascade"), here, 2).size(), 2);
         QCOMPARE(finder->find(QStringLiteral("آبوویان"), here).size(), 1);
+        QCOMPARE(finder->find(QStringLiteral("abov"), here).size(), 1);
+        QCOMPARE(finder->find(QStringLiteral("کاسکاد هاستل"), here).size(), 1); // only the hostel sounds like both words
         QVERIFY(finder->find(QStringLiteral("zzz"), here).isEmpty());
         QVERIFY(finder->find(QStringLiteral(" - "), here).isEmpty());
         QCOMPARE(PlaceFinder::read(dir.filePath(QStringLiteral("missing.mbtiles")))->size(), 0);
