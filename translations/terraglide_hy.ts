@@ -35,8 +35,8 @@
         <translation>Ստեղնաշար</translation>
     </message>
     <message>
-        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;More and less lift&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation>&lt;table cellspacing='8'&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Թեքվել ձախ և աջ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել և բարձրանալ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Արագացնել և դանդաղեցնել&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Ավելացնել և նվազեցնել վերհոսքը&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Դադար և շարունակություն&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Վերադառնալ սկիզբ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1–F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Փոխել տեսախցիկը&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Թեքվել ձախ և աջ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել և բարձրանալ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Բարձրանալ՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Արագացնել և դանդաղեցնել&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Դադար և շարունակություն&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Վերադառնալ սկիզբ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1–F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Փոխել տեսախցիկը&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -130,12 +130,36 @@
         <translation>Արագություն</translation>
     </message>
     <message>
-        <source>Lift</source>
-        <translation>Վերհոսք</translation>
+        <source>Height</source>
+        <translation>Բարձրություն</translation>
     </message>
     <message>
-        <source>Rising air or motor thrust</source>
-        <translation>Վերընթաց օդ կամ շարժիչի քարշ</translation>
+        <source>Height above the ground: the glider flies there and stays there</source>
+        <translation>Բարձրությունը գետնից. պարապլանը թռչում է այնտեղ և պահպանում այն</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Վեր</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>Բարձրանալ</translation>
+    </message>
+    <message>
+        <source>Climb while held (Page Up or W)</source>
+        <translation>Բարձրանալ՝ սեղմած պահելով (Page Up կամ W)</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Վար</translation>
+    </message>
+    <message>
+        <source>Descend</source>
+        <translation>Իջնել</translation>
+    </message>
+    <message>
+        <source>Descend while held (Page Down or S)</source>
+        <translation>Իջնել՝ սեղմած պահելով (Page Down կամ S)</translation>
     </message>
     <message>
         <source>Wind</source>
@@ -228,7 +252,6 @@
     </message>
     <message>
         <source>%1 m/s</source>
-        <extracomment>Climb or sink rate in metres per second</extracomment>
         <translation>%1 մ/վ</translation>
     </message>
     <message>
@@ -283,6 +306,18 @@
     <message>
         <source>%1 m</source>
         <translation>%1 մ</translation>
+    </message>
+    <message>
+        <source>Lat</source>
+        <translation>Լայն.</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Երկ.</translation>
+    </message>
+    <message>
+        <source>Alt</source>
+        <translation>Բարձր.</translation>
     </message>
 </context>
 </TS>

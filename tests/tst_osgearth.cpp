@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#include "osgearth/CityMesh.h"
 #include "osgearth/EarthMapBuilder.h"
 #include "osgearth/GliderModel.h"
 #include "osgearth/OsgEarthRenderer.h"
@@ -11,9 +12,13 @@
 #include <QWidget>
 
 #include <osg/ComputeBoundsVisitor>
+#include <osg/Geometry>
 #include <osgEarth/ElevationLayer>
 #include <osgEarth/GDAL>
 #include <osgEarth/ImageLayer>
+
+#include <algorithm>
+#include <cmath>
 
 using namespace TerraGlide;
 
@@ -60,6 +65,53 @@ private slots:
         QVERIFY(elevation);
         QCOMPARE(elevation->getVerticalDatum(), std::string("egm2008"));
         QVERIFY(dynamic_cast<osgEarth::GDALImageLayer*>(layers[1].get()));
+    }
+
+    void buildsHousesAndTrees()
+    {
+        // Flat ground at 1000 m around one house with a courtyard, one bungalow and a tree.
+        QTemporaryDir root;
+        QFile dem(root.filePath(QStringLiteral("dem.asc")));
+        QVERIFY(dem.open(QIODevice::WriteOnly));
+        dem.write("ncols 3\nnrows 3\nxllcorner 44.0\nyllcorner 39.6\ncellsize 0.4\n1000 1000 1000\n1000 1000 1000\n1000 1000 1000\n");
+        dem.close();
+        const auto catalog = DataCatalog::fromJson(R"({"version": 1, "name": "Flat", "bounds": [44, 40, 45, 41],
+            "layers": [{"id": "dem", "kind": "elevation", "path": "dem.asc"}]})", QDir(root.path()));
+        QVERIFY(catalog);
+        TerrainHeights heights;
+        heights.load(*catalog);
+
+        CityTile tile;
+        tile.id = {CityTile::Zoom, 20437, 12342};
+        tile.sizeM = {930.0, 930.0};
+        CityBuilding block;
+        block.outline = {{0, 0}, {40, 0}, {40, 40}, {0, 40}};
+        block.holes = {{{10, 10}, {10, 30}, {30, 30}, {30, 10}}};
+        block.box = block.outline.boundingRect();
+        block.heightM = 30.0;
+        CityBuilding bungalow;
+        bungalow.outline = {{-30, 0}, {-18, 0}, {-18, 9}, {-30, 9}};
+        bungalow.box = bungalow.outline.boundingRect();
+        bungalow.heightM = 3.0;
+        tile.buildings = {block, bungalow};
+        tile.trees = {{{100.0, 100.0}, 8.0, 7}};
+        CityStyle style;
+        style.pitchedRoofs = 1.0;
+
+        QCOMPARE(CityMesh::baseHeight(tile, block, heights), std::optional(1000.0));
+        const auto houses = CityMesh::buildings(tile, style, heights);
+        const auto trees = CityMesh::trees(tile, heights);
+        QVERIFY(houses && trees);
+        const osg::BoundingBox box = houses->getBoundingBox();
+        QVERIFY(std::abs(box.xMin() + 30.6F) < 0.5F && std::abs(box.xMax() - 40.0F) < 0.01F); // eaves stand out
+        QVERIFY(box.zMin() < 1000.0F && box.zMax() >= 1030.0F && box.zMax() < 1034.0F);
+        QVERIFY(trees->getBoundingBox().zMax() > 1007.0F && trees->getBoundingBox().zMax() < 1013.0F);
+        for (const auto& mesh : {houses, trees}) {
+            const auto* indices = dynamic_cast<const osg::DrawElementsUInt*>(mesh->getPrimitiveSet(0));
+            QVERIFY(indices && !indices->empty() && indices->size() % 3 == 0);
+            QVERIFY(*std::max_element(indices->begin(), indices->end()) < mesh->getVertexArray()->getNumElements());
+        }
+        QVERIFY(!CityMesh::buildings(CityTile(), style, heights)); // an empty tile has no mesh
     }
 
     void gliderHasRealSize()

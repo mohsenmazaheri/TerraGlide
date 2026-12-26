@@ -43,10 +43,13 @@ MapSimWidget::MapSimWidget(QWidget* parent) : QWidget(parent)
     layout->addWidget(m_columns);
 
     m_controller.setGroundHeight([this](const GeoPoint& point) { return m_map3d->groundHeight(point); });
+    m_controller.setRoofHeight([this](const GeoPoint& point) { return m_map3d->roofHeight(point); });
     connect(&m_controller, &FlightController::stateChanged, this, &MapSimWidget::applyState);
     m_map2d->setGoToHandler([this](const GeoPoint& place) {
         GeoPoint target = place;
-        target.altitudeM = m_controller.state().position.altitudeM;
+        const SimulationState& now = m_controller.state();
+        const auto ground = m_map3d->groundHeight(place);
+        target.altitudeM = ground && now.heightAboveGroundM ? *ground + *now.heightAboveGroundM : now.position.altitudeM;
         setPosition(target);
     });
     applyLanguage();

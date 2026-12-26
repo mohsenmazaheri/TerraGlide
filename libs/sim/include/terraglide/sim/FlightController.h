@@ -16,8 +16,9 @@
 
 namespace TerraGlide {
 
-/// Runs the paraglider: takes the controls, advances the model in fixed steps, keeps the glider above
-/// the ground and inside the map, and publishes every new SimulationState.
+/// Runs the paraglider: takes the controls, advances the model in fixed steps, holds or changes the
+/// height, keeps the glider above the ground and the roofs and inside the map, and publishes every new
+/// SimulationState.
 class FlightController : public QObject
 {
     Q_OBJECT
@@ -26,7 +27,7 @@ public:
     /// Ground height (WGS84 ellipsoid) under a point, or nullopt while the terrain is not loaded.
     using GroundHeight = std::function<std::optional<double>(const GeoPoint&)>;
 
-    static constexpr double MinimumClearanceM = 30.0;
+    static constexpr double MinimumClearanceM = 20.0;
     static constexpr double MaximumAltitudeM = 8000.0;
     static constexpr double MinimumTimeScale = 1.0;
     static constexpr double MaximumTimeScale = 30.0;
@@ -42,6 +43,14 @@ public:
     void setWind(const Wind& wind) { m_wind = wind; }
     void setTimeScale(double scale);
     void setGroundHeight(GroundHeight provider) { m_groundHeight = std::move(provider); }
+    /// Top of the building at a point, or nullopt where there is none. The glider climbs over them.
+    void setRoofHeight(GroundHeight provider) { m_roofHeight = std::move(provider); }
+
+    /// Flies to a height above the ground here and holds it (as an altitude, not along every hill). The
+    /// stick and the climb control set a new one. While the ground is unknown it counts from the ellipsoid.
+    void setTargetHeight(double metres);
+    /// The height being held, above the ground under the glider now.
+    [[nodiscard]] double targetHeight() const;
     void setBounds(const std::optional<GeoBounds>& bounds) { m_bounds = bounds; }
 
     /// Puts the glider at a place, wings level. Returns false for an invalid position.
@@ -60,6 +69,8 @@ signals:
 
 private:
     void keepInsideTheWorld();
+    [[nodiscard]] double heightCorrection() const;
+    [[nodiscard]] double obstacleClimb() const;
 
     SimulationState m_state;
     FlightControls m_controls;
@@ -67,6 +78,8 @@ private:
     double m_timeScale = 1.0;
     std::optional<GeoBounds> m_bounds;
     GroundHeight m_groundHeight;
+    GroundHeight m_roofHeight;
+    double m_targetAltitudeM = 0.0;
     ParagliderModel m_model;
     SimulationClock m_clock{SimulationClock::Seconds(1.0 / 240.0), 24}; // fine enough to look smooth at any frame rate
     QTimer m_timer;

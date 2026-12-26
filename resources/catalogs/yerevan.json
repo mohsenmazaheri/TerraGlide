@@ -15,8 +15,28 @@
   "home": {
     "lat": 40.2,
     "lon": 44.519,
-    "alt": 1950,
+    "alt": 1480,
     "heading": 199
+  },
+  "city": {
+    "lowFloors": [
+      1,
+      2
+    ],
+    "highFloors": [
+      4,
+      9
+    ],
+    "pitchedRoofs": 0.65,
+    "walls": [
+      "#d9b3a0",
+      "#cfa28e",
+      "#dcc3ae",
+      "#c9b8a6",
+      "#b9aca0",
+      "#e0d2bd",
+      "#c4937f"
+    ]
   },
   "layers": [
     {

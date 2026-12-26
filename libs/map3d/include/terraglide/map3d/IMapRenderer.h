@@ -29,6 +29,8 @@ public:
     virtual void setLabelLanguage(const QString& code) = 0;
     /// Terrain height above the WGS84 ellipsoid, or nullopt when unknown.
     [[nodiscard]] virtual std::optional<double> groundHeight(const GeoPoint& point) const = 0;
+    /// Top of the building at a point above the ellipsoid, or nullopt where none is drawn.
+    [[nodiscard]] virtual std::optional<double> roofHeight(const GeoPoint&) const { return std::nullopt; }
 };
 
 /// Creates the best available 3D renderer as a child of `parent` (which owns it).

@@ -23,6 +23,37 @@ std::optional<DataCatalog> fail(QString* error, const QString& message)
     return std::nullopt;
 }
 
+/// "city": {"lowFloors": [1, 2], "highFloors": [4, 9], "pitchedRoofs": 0.5, "walls": ["#d8cdbb", ...]}, all optional.
+bool readCityStyle(const QJsonObject& object, CityStyle& style)
+{
+    const auto range = [&object](const char* key, int& low, int& high) {
+        const QJsonValue value = object.value(QLatin1String(key));
+        if (value.isUndefined())
+            return true;
+        low = value.toArray().at(0).toInt();
+        high = value.toArray().at(1).toInt();
+        return low >= 1 && low <= high && high <= 100;
+    };
+    if (!range("lowFloors", style.lowFloorsMin, style.lowFloorsMax) ||
+        !range("highFloors", style.highFloorsMin, style.highFloorsMax))
+        return false;
+    style.pitchedRoofs = object.value(QLatin1String("pitchedRoofs")).toDouble(style.pitchedRoofs);
+    if (!(style.pitchedRoofs >= 0.0 && style.pitchedRoofs <= 1.0))
+        return false;
+    if (object.contains(QLatin1String("walls"))) {
+        style.walls.clear();
+        for (const QJsonValue& value : object.value(QLatin1String("walls")).toArray()) {
+            bool ok = false;
+            const QString text = value.toString();
+            const uint rgb = text.mid(1).toUInt(&ok, 16);
+            if (!ok || text.size() != 7 || text.front() != QLatin1Char('#'))
+                return false;
+            style.walls.append(0xFF000000U | rgb);
+        }
+    }
+    return !style.walls.isEmpty();
+}
+
 } // namespace
 
 QString layerKindToString(LayerKind kind)
@@ -32,13 +63,15 @@ QString layerKindToString(LayerKind kind)
     case LayerKind::Imagery: return QStringLiteral("imagery");
     case LayerKind::Features: return QStringLiteral("features");
     case LayerKind::VectorTiles: return QStringLiteral("vectorTiles");
+    case LayerKind::Buildings: return QStringLiteral("buildings");
     }
     return {};
 }
 
 std::optional<LayerKind> layerKindFromString(const QString& text)
 {
-    for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features, LayerKind::VectorTiles}) {
+    for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features, LayerKind::VectorTiles,
+                           LayerKind::Buildings}) {
         if (layerKindToString(kind) == text)
             return kind;
     }
@@ -89,6 +122,9 @@ std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const Q
         catalog.m_home = point;
         catalog.m_homeHeadingDeg = home.value(QLatin1String("heading")).toDouble(0.0);
     }
+
+    if (root.contains(QLatin1String("city")) && !readCityStyle(root.value(QLatin1String("city")).toObject(), catalog.m_cityStyle))
+        return fail(error, QStringLiteral("\"city\" has a wrong number of floors, roof share or wall colour"));
 
     const QJsonArray layers = root.value(QLatin1String("layers")).toArray();
     if (layers.isEmpty())

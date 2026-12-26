@@ -28,8 +28,9 @@ The program shows these notices under Help > About.
 
 | Data | Terms | Attribution |
 |---|---|---|
-| OpenStreetMap (2D map, place names) | ODbL 1.0 | © OpenStreetMap contributors |
+| OpenStreetMap (2D map, place names, streets and buildings) | ODbL 1.0 | © OpenStreetMap contributors |
 | Protomaps Basemap tiles | data ODbL 1.0 | Protomaps |
+| Microsoft Building Footprints (more buildings of Tehran) | ODbL 1.0 | Microsoft Building Footprints |
 | Sentinel-2 satellite images | free Copernicus data | Contains modified Copernicus Sentinel data 2026 |
 | Copernicus DEM GLO-30 (Tehran elevation) | free Copernicus DEM licence | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
 | Terrain Tiles / SRTM (Yerevan elevation) | open data on AWS | Terrain Tiles (Mapzen, hosted on AWS): SRTM data courtesy of the U.S. Geological Survey |

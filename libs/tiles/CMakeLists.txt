@@ -15,6 +15,7 @@ tg_add_library(tiles
         include/terraglide/tiles/LabelText.h
         include/terraglide/tiles/MbtilesReader.h
         include/terraglide/tiles/PlaceIndex.h
+        include/terraglide/tiles/TileId.h
         include/terraglide/tiles/VectorTile.h
         include/terraglide/tiles/WebMercator.h
     DEPENDS

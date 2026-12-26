@@ -80,13 +80,11 @@ private slots:
         FlightController controller;
         FlightControlPanel panel(controller);
         panel.speedSlider()->setValue(72);
-        panel.liftSlider()->setValue(30);
         panel.windSpeedSlider()->setValue(18);
         panel.windDirectionSlider()->setValue(270);
         panel.timeSlider()->setValue(5);
         panel.joystick()->setValue({-0.5, 0.25});
         QCOMPARE(controller.controls().airspeedMps, 20.0);
-        QCOMPARE(controller.controls().liftMps, 3.0);
         QCOMPARE(controller.controls().turn, -0.5);
         QCOMPARE(controller.controls().pitch, 0.25);
         QCOMPARE(controller.wind(), Wind({5.0, 270.0}));
@@ -94,6 +92,30 @@ private slots:
         panel.resetControls();
         QCOMPARE(controller.timeScale(), 1.0);
         QCOMPARE(controller.wind().speedMps, 0.0);
+    }
+
+    void changesTheHeight()
+    {
+        FlightController controller;
+        controller.setGroundHeight([](const GeoPoint&) { return std::optional(1000.0); });
+        FlightControlPanel panel(controller);
+        controller.placeAt({35.7, 51.4, 1400.0}, 0.0);
+        QCOMPARE(panel.heightSlider()->value(), FlightControlPanel::sliderValueFor(400.0)); // follows the glider
+
+        panel.heightSlider()->setValue(FlightControlPanel::sliderValueFor(800.0));
+        QVERIFY(std::abs(controller.targetHeight() - 800.0) < 5.0);
+        controller.advance(SimulationClock::Seconds(0.05));
+        QCOMPARE(panel.heightSlider()->value(), FlightControlPanel::sliderValueFor(800.0)); // stays while it climbs
+        QVERIFY(controller.state().verticalSpeedMps > 0.0);
+
+        for (const auto& [button, climb] : {std::pair{panel.climbButton(), 1.0}, {panel.descendButton(), -1.0}}) {
+            QTest::mousePress(button, Qt::LeftButton);
+            QCOMPARE(controller.controls().climb, climb);
+            QTest::mouseRelease(button, Qt::LeftButton);
+            QCOMPARE(controller.controls().climb, 0.0);
+        }
+        for (const int value : {0, 1, 250, 999, 1000})
+            QCOMPARE(FlightControlPanel::sliderValueFor(FlightControlPanel::heightAt(value)), value);
     }
 
     void pausesAndRestarts()
@@ -126,6 +148,16 @@ private slots:
         QTest::keyRelease(&view, Qt::Key_Left);
         QTest::keyRelease(&view, Qt::Key_Up);
         QTRY_COMPARE_WITH_TIMEOUT(controller.controls().turn, 0.0, 2000);
+
+        for (const auto& [key, climb] : {std::pair{Qt::Key_PageUp, 1.0}, {Qt::Key_PageDown, -1.0}, {Qt::Key_W, 1.0}, {Qt::Key_S, -1.0}}) {
+            QTest::keyPress(&view, key);
+            QCOMPARE(controller.controls().climb, climb);
+            QTest::keyRelease(&view, key);
+            QCOMPARE(controller.controls().climb, 0.0);
+        }
+        QTest::keyPress(panel.speedSlider(), Qt::Key_PageUp); // also while a slider has the focus
+        QCOMPARE(controller.controls().climb, 1.0);
+        QTest::keyRelease(panel.speedSlider(), Qt::Key_PageUp);
 
         const double speed = controller.controls().airspeedMps;
         QTest::keyClick(&view, Qt::Key_Plus);

@@ -11,11 +11,14 @@ works without an internet connection. The program speaks English, Armenian and P
 
 ## What it does
 
+- Fly between the buildings: real footprints from OpenStreetMap and Microsoft, streets with lanes and cars, parks,
+  trees and shadows. Where the map does not know the height of a building, the simulator guesses it.
 - Real terrain and satellite images: Mount Ararat stands on the horizon of Yerevan, the Alborz behind Tehran.
-- An on-screen joystick and sliders steer the glider in every direction and make it faster or slower.
-- The paraglider banks in turns, sinks faster at high speed and drifts with the wind.
+- An on-screen joystick and sliders steer the glider in every direction and make it faster or slower, higher or lower.
+- The paraglider banks in turns, drifts with the wind, holds its height and climbs over roofs in its way.
 - Four cameras: behind the wing, the pilot's view, a free orbit and straight down.
-- A city map with streets and districts follows the flight and draws its track.
+- A city map with streets and districts follows the flight, draws its track and always shows latitude, longitude and
+  altitude.
 - Switch between English, Armenian and Persian at any time. Labels, numbers and place names change too, and Persian
   runs from right to left. Places that have no name in your language on OpenStreetMap appear in English or in the
   local script.
@@ -26,8 +29,9 @@ works without an internet connection. The program speaks English, Armenian and P
 |---|---|
 | Joystick left, right or `←` `→` | turn |
 | Joystick forward, back or `↑` `↓` | dive, climb |
+| Hold **Up** or **Down**, `Page Up` `Page Down` or `W` `S` | climb, descend |
+| **Height** slider | fly to a height of 20 to 3,000 m above the ground and stay there |
 | **Speed** slider or `+` `-` | 22 to 90 km/h |
-| **Lift** slider or `Page Up` `Page Down` | rising air or motor thrust |
 | **Wind**, **Wind from** sliders | wind speed and direction |
 | **Time** slider | runs the flight up to 30 times faster |
 | `Space`, `Home` | pause, back to the start |
@@ -83,5 +87,5 @@ How it is built and why: [docs/DESIGN.md](docs/DESIGN.md) (in Persian).
 ## License and sources
 
 Copyright © 2026 Mohsen Mazaheri. All rights reserved; the code is public to read, not to reuse ([LICENSE](LICENSE)).
-Map data © OpenStreetMap contributors, Protomaps; contains modified Copernicus Sentinel data 2026; elevation from
-Copernicus DEM and SRTM. All components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Map data © OpenStreetMap contributors, Protomaps, Microsoft Building Footprints; contains modified Copernicus
+Sentinel data 2026; elevation from Copernicus DEM and SRTM. All components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

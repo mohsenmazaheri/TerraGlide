@@ -1,6 +1,7 @@
 # Offline map data
 
-The map files are not in git. Build them once (roughly 100 to 150 MB of downloads per city, about five minutes):
+The map files are not in git. Build them once (roughly 100 to 150 MB of downloads per city and 125 MB more for
+the buildings of Tehran, about ten minutes):
 
 ```bash
 micromamba create -p ../tools/envs/terraglide-tools -c conda-forge python=3.12 gdal pmtiles
@@ -17,6 +18,7 @@ After that the simulator needs no internet connection. Each city folder (`demo-y
 | `imagery.tif` | Sentinel-2 true colour, 10 m | 8.5 MB | 11.2 MB |
 | `imagery_context.tif` | the same for the wider region, 60 m | 1.7 MB | 1.5 MB |
 | `basemap.mbtiles` | OpenStreetMap vector tiles, zoom 0 to 15 | 17.8 MB | 22.6 MB |
+| `buildings.mbtiles` | OpenStreetMap buildings completed with Microsoft Building Footprints | not needed | 9.1 MB |
 
 | | Yerevan | Tehran |
 |---|---|---|
@@ -30,6 +32,9 @@ Notes:
 - Copernicus GLO-30 is not published for Armenia on AWS, so Yerevan uses SRTM.
 - Elevation files hold heights above sea level. The simulator converts them to GPS heights (WGS84 ellipsoid)
   with the geoid named in the catalog.
+- The 3D city comes from the vector tiles. OpenStreetMap has nearly every building of Yerevan but only some of
+  Tehran, hence the second file there. Few buildings carry a height; the simulator guesses the others from their
+  size and the `city` section of the catalog (usual number of floors, roofs, wall colours).
 - `resources/catalogs/*.json` describe the maps. To add a city, add a catalog there, its files here and its id in
   `MainWindow::loadMaps`.
 - Sources and licenses: [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

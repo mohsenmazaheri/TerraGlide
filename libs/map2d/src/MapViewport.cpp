@@ -4,17 +4,10 @@
 
 #include "terraglide/tiles/WebMercator.h"
 
-#include <QHashFunctions>
-
 #include <algorithm>
 #include <cmath>
 
 namespace TerraGlide {
-
-size_t qHash(const TileId& id, size_t seed)
-{
-    return qHashMulti(seed, id.zoom, id.x, id.y);
-}
 
 double MapViewport::worldPixels() const
 {

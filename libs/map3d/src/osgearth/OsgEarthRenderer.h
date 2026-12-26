@@ -4,6 +4,7 @@
 
 #include "terraglide/map3d/CameraRig.h"
 #include "terraglide/map3d/IMapRenderer.h"
+#include "osgearth/CityScene.h"
 #include "osgearth/TerrainHeights.h"
 #include "terraglide/tiles/PlaceIndex.h"
 
@@ -14,6 +15,7 @@
 #include <osg/MatrixTransform>
 #include <osg/ref_ptr>
 
+#include <memory>
 #include <optional>
 
 namespace osgViewer {
@@ -47,6 +49,8 @@ public:
     void setState(const SimulationState& state) override;
     void setLabelLanguage(const QString& code) override;
     [[nodiscard]] std::optional<double> groundHeight(const GeoPoint& point) const override;
+    [[nodiscard]] std::optional<double> roofHeight(const GeoPoint& point) const override;
+    [[nodiscard]] const CityScene& city() const { return m_city; }
 
 protected:
     void initializeGL() override;
@@ -81,7 +85,8 @@ private:
     osg::ref_ptr<osgEarth::MapNode> m_mapNode;
     osg::ref_ptr<osg::MatrixTransform> m_glider;
     osg::ref_ptr<osg::MatrixTransform> m_sky;
-    TerrainHeights m_heights;
+    std::shared_ptr<TerrainHeights> m_heights = std::make_shared<TerrainHeights>();
+    CityScene m_city;
     PlaceOverlay* m_overlay = nullptr;
     QList<Label> m_labels;
     QString m_language = QStringLiteral("en");

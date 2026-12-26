@@ -143,7 +143,26 @@ private slots:
         QCOMPARE(catalog->layersOf(LayerKind::Imagery).size(), 2);
         QCOMPARE(catalog->layersOf(LayerKind::VectorTiles).size(), 1);
         QCOMPARE(catalog->layer(QStringLiteral("dem"))->verticalDatum, datum);
-        QCOMPARE(catalog->attributions().size(), 3);
+        const bool tehran = id == QLatin1String("tehran"); // needs more buildings than OpenStreetMap has
+        QCOMPARE(catalog->layersOf(LayerKind::Buildings).size(), tehran ? 1 : 0);
+        QCOMPARE(catalog->attributions().size(), tehran ? 4 : 3);
+        QVERIFY(catalog->cityStyle().walls.size() >= 5);
+    }
+
+    void readsTheCityStyle()
+    {
+        const auto styled = [](const QByteArray& city) {
+            return DataCatalog::fromJson(R"({"version": 1, "name": "A", "bounds": [1, 1, 2, 2], "city": )" + city +
+                                             R"(, "layers": [{"id": "a", "kind": "imagery", "path": "a.tif"}]})", QDir());
+        };
+        const auto good = styled("{\"highFloors\": [4, 9], \"pitchedRoofs\": 0.5, \"walls\": [\"#d8cdbb\"]}");
+        QVERIFY(good);
+        QCOMPARE(good->cityStyle().highFloorsMax, 9);
+        QCOMPARE(good->cityStyle().lowFloorsMin, CityStyle().lowFloorsMin); // the rest keeps its default
+        QCOMPARE(good->cityStyle().walls, QList<quint32>{0xFFD8CDBBU});
+        for (const char* bad : {"{\"highFloors\": [9, 4]}", "{\"lowFloors\": [0, 4]}", "{\"pitchedRoofs\": 2}", "{\"walls\": []}",
+                                "{\"walls\": [\"red\"]}"})
+            QVERIFY2(!styled(bad), bad);
     }
 
     void reportsUnreadableFiles()

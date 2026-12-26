@@ -97,8 +97,11 @@ OsgEarthRenderer::~OsgEarthRenderer()
 
 void OsgEarthRenderer::loadCatalog(const DataCatalog& catalog)
 {
-    m_map = EarthMapBuilder::build(catalog);
-    m_heights.load(catalog);
+    const std::shared_ptr<const City> city = City::load(catalog);
+    m_map = EarthMapBuilder::build(catalog, city);
+    m_heights = std::make_shared<TerrainHeights>(); // the city's workers may still read the old ones
+    m_heights->load(catalog);
+    m_city.load(city, m_heights);
     m_labels.clear();
     m_nextVisibilityCheck = 0;
     for (const DataLayer& layer : catalog.layersOf(LayerKind::VectorTiles)) {
@@ -134,7 +137,12 @@ void OsgEarthRenderer::setLabelLanguage(const QString& code)
 
 std::optional<double> OsgEarthRenderer::groundHeight(const GeoPoint& point) const
 {
-    return m_heights.at(point);
+    return m_heights->at(point);
+}
+
+std::optional<double> OsgEarthRenderer::roofHeight(const GeoPoint& point) const
+{
+    return m_city.roofHeight(point);
 }
 
 QSize OsgEarthRenderer::pixelSize() const
@@ -191,6 +199,7 @@ void OsgEarthRenderer::applyMap()
     osg::ref_ptr<osg::Group> root = new osg::Group();
     root->addChild(m_sky);
     root->addChild(m_mapNode);
+    root->addChild(m_city.node());
     root->addChild(m_glider);
     m_viewer->setSceneData(root);
 }
@@ -217,6 +226,12 @@ void OsgEarthRenderer::paintGL()
     updateCamera();
     m_window->setDefaultFboId(defaultFramebufferObject()); // Qt's framebuffer object, not framebuffer 0
     m_viewer->frame();
+    // Transparent image layers leave alpha below 1, and Qt would mix the window behind into the picture.
+    QOpenGLFunctions* gl = context()->functions();
+    gl->glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+    gl->glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+    gl->glClear(GL_COLOR_BUFFER_BIT);
+    gl->glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     updateLabels();
     logFrameRate();
 }
@@ -232,6 +247,7 @@ void OsgEarthRenderer::logFrameRate()
         return;
     qCDebug(logMap3d) << "frames per second:" << m_framesCounted * 1000.0 / static_cast<double>(m_statistics.elapsed())
                       << "slowest frame (ms):" << m_slowestFrameMs
+                      << "city meshes:" << m_city.meshCount()
                       << reinterpret_cast<const char*>(context()->functions()->glGetString(GL_RENDERER));
     m_framesCounted = 0;
     m_slowestFrameMs = 0;
@@ -255,6 +271,7 @@ void OsgEarthRenderer::updateCamera()
     osg::Matrixd sky = toWorld;
     sky.setTrans(eye);
     m_sky->setMatrix(sky);
+    m_city.update(Wgs84::fromEcef({eye.x(), eye.y(), eye.z()}));
 
     const auto radians = [](double degrees) { return osg::DegreesToRadians(degrees); };
     m_glider->setMatrix(osg::Matrixd::rotate(radians(m_state->rollDeg), osg::Y_AXIS) *

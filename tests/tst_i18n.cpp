@@ -101,10 +101,10 @@ private slots:
     void formatsInEnglish()
     {
         const LocalFormat format{LanguageManager::localeFor(Language::English)};
-        QCOMPARE(format.latitude(35.6997), QStringLiteral("35.6997° N"));
-        QCOMPARE(format.latitude(-33.5), QStringLiteral("33.5000° S"));
-        QCOMPARE(format.longitude(51.338), QStringLiteral("51.3380° E"));
-        QCOMPARE(format.longitude(-70.25), QStringLiteral("70.2500° W"));
+        QCOMPARE(format.latitude(35.6997), QStringLiteral("35.69970° N"));
+        QCOMPARE(format.latitude(-33.5), QStringLiteral("33.50000° S"));
+        QCOMPARE(format.longitude(51.338), QStringLiteral("51.33800° E"));
+        QCOMPARE(format.longitude(-70.25), QStringLiteral("70.25000° W"));
         QCOMPARE(format.altitude(2500.4), QStringLiteral("2,500 m"));
         QCOMPARE(format.speed(100.0), QStringLiteral("360 km/h"));
         QCOMPARE(format.verticalSpeed(1.26), QStringLiteral("+1.3 m/s"));
@@ -120,8 +120,8 @@ private slots:
         LanguageManager languages;
         QVERIFY(languages.setLanguage(Language::Persian));
         const LocalFormat format{LanguageManager::localeFor(Language::Persian)};
-        QCOMPARE(format.latitude(35.6997), QStringLiteral("۳۵٫۶۹۹۷° شمالی"));
-        QCOMPARE(format.longitude(51.338), QStringLiteral("۵۱٫۳۳۸۰° شرقی"));
+        QCOMPARE(format.latitude(35.6997), QStringLiteral("۳۵٫۶۹۹۷۰° شمالی"));
+        QCOMPARE(format.longitude(51.338), QStringLiteral("۵۱٫۳۳۸۰۰° شرقی"));
         QCOMPARE(format.altitude(2500.0), QStringLiteral("۲٬۵۰۰ متر"));
         QCOMPARE(format.speed(100.0), QStringLiteral("۳۶۰ کیلومتر/ساعت"));
         QCOMPARE(format.heading(45.0), QStringLiteral("۰۴۵°"));
