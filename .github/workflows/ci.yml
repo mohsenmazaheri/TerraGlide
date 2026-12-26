@@ -39,17 +39,30 @@ jobs:
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
-      # Qt, OpenSceneGraph, GDAL, ... from conda-forge. The environment (including the osgEarth that
-      # the next step builds into it) is cached by the hash of environment.yml.
+      # Qt, OpenSceneGraph, GDAL, ... from conda-forge, cached by the hash of environment.yml.
       - name: Dependencies
         uses: mamba-org/setup-micromamba@v2
         with:
           environment-file: environment.yml
           cache-environment: true
-          cache-environment-key: env-${{ runner.os }}-osgearth-3.8.1
+
+      # Building osgEarth takes 15 to 40 minutes, so the result is kept, also when a later step fails.
+      - name: Finished osgEarth build
+        id: osgearth
+        uses: actions/cache/restore@v4
+        with:
+          path: osgearth.tar.gz
+          key: osgearth-3.8.1-${{ runner.os }}-${{ hashFiles('environment.yml') }}
 
       - name: osgEarth
-        run: TG_DEV_ENV="$CONDA_PREFIX" bash tools/build-osgearth.sh --if-missing
+        run: TG_DEV_ENV="$CONDA_PREFIX" bash tools/build-osgearth.sh --archive osgearth.tar.gz
+
+      - name: Keep the osgEarth build
+        if: steps.osgearth.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: osgearth.tar.gz
+          key: ${{ steps.osgearth.outputs.cache-primary-key }}
 
       - name: Configure
         run: TG_DEV_ENV="$CONDA_PREFIX" bash tools/dev.sh cmake --preset ci

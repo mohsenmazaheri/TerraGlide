@@ -9,9 +9,10 @@ function(tg_set_warnings target)
             target_compile_options(${target} PRIVATE /WX)
         endif()
     else()
+        # Not -Wnull-dereference: optimised GCC builds report it inside Qt's own headers.
         target_compile_options(${target} PRIVATE
             -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Wcast-align -Wunused
-            -Woverloaded-virtual -Wnull-dereference -Wdouble-promotion -Wformat=2)
+            -Woverloaded-virtual -Wdouble-promotion -Wformat=2)
         if(TG_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE -Werror)
         endif()

@@ -59,14 +59,24 @@ DemoOptions DemoOptions::parse(const QStringList& arguments, const QString& appl
 
 QString DemoOptions::defaultDataRoot(const QString& applicationDir)
 {
+    constexpr int LevelsUp = 4;
     const QString fromEnv = qEnvironmentVariable("TG_DATA_DIR");
-    const QStringList candidates{fromEnv, QDir(applicationDir).filePath(QStringLiteral("data")),
-                                 QDir::current().filePath(QStringLiteral("data"))};
-    for (const QString& candidate : candidates) {
-        if (!candidate.isEmpty() && QFileInfo(candidate).isDir())
-            return QDir::cleanPath(QFileInfo(candidate).absoluteFilePath());
+    if (!fromEnv.isEmpty() && QFileInfo(fromEnv).isDir())
+        return QDir::cleanPath(QFileInfo(fromEnv).absoluteFilePath());
+
+    QStringList places;
+    QString folder = applicationDir;
+    for (int level = 0; level <= LevelsUp; ++level) {
+        places.append(folder);
+        folder = QDir::cleanPath(folder + QStringLiteral("/.."));
     }
-    return QDir::cleanPath(QDir::current().filePath(QStringLiteral("data")));
+    places.append(QDir::currentPath());
+    for (const QString& place : std::as_const(places)) {
+        const QDir data(QDir(place).filePath(QStringLiteral("data")));
+        if (data.exists() && !data.entryList({QStringLiteral("demo-*")}, QDir::Dirs).isEmpty())
+            return QDir::cleanPath(data.absolutePath());
+    }
+    return QDir::cleanPath(QDir(applicationDir).filePath(QStringLiteral("data")));
 }
 
 } // namespace TerraGlide::Demo

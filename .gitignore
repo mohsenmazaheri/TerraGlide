@@ -5,6 +5,7 @@
 # Build output
 /build/
 /out/
+/dist/
 CMakeUserPresets.json
 vcpkg_installed/
 

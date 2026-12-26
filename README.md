@@ -37,7 +37,7 @@ works without an internet connection. The program speaks English, Armenian and P
 
 ## Build and run
 
-There is no installer yet; you build the program from source. You need Git, a conda tool such as
+There is no download yet; you build the program from source. You need Git, a conda tool such as
 [micromamba](https://mamba.readthedocs.io), a graphics card with OpenGL 4 and, on Windows, Visual Studio 2022 with C++.
 Use Git Bash for the commands on Windows.
 
@@ -54,6 +54,12 @@ TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh
 bash tools/dev.sh build
 bash tools/dev.sh run --map yerevan --lang en      # maps: yerevan, tehran; languages: en, hy, fa
 ```
+
+On Windows, `bash tools/package.sh` puts everything into `dist/ParagliderSimulator/` (about 260 MB). Start
+`ParagliderSimulator.exe` there with a double-click; the folder also runs on other computers.
+
+For Qt Creator, Visual Studio or VS Code run `bash tools/ide-setup.sh` once, open the folder and choose the preset
+**Paraglider Simulator**. A plain Qt kit has no osgEarth and cannot build the 3D view.
 
 `bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps in a real window.
 

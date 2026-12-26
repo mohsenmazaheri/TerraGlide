@@ -52,13 +52,21 @@ private slots:
 
     void findsTheDataRoot()
     {
-        QTemporaryDir appDir;
-        QVERIFY(QDir(appDir.path()).mkdir(QStringLiteral("data")));
-        qputenv("TG_DATA_DIR", QByteArray());
-        QCOMPARE(DemoOptions::defaultDataRoot(appDir.path()), QDir::cleanPath(appDir.filePath(QStringLiteral("data"))));
-        QTemporaryDir envDir;
-        qputenv("TG_DATA_DIR", envDir.path().toUtf8());
-        QCOMPARE(DemoOptions::defaultDataRoot(appDir.path()), QDir::cleanPath(envDir.path()));
+        qunsetenv("TG_DATA_DIR");
+        QTemporaryDir repository; // <repository>/data/demo-x and the program in <repository>/build/dev
+        QVERIFY(QDir(repository.path()).mkpath(QStringLiteral("data/demo-x")));
+        QVERIFY(QDir(repository.path()).mkpath(QStringLiteral("build/dev/data"))); // empty: not the maps
+        const QString program = repository.filePath(QStringLiteral("build/dev"));
+        QCOMPARE(DemoOptions::defaultDataRoot(program), QDir::cleanPath(repository.filePath(QStringLiteral("data"))));
+
+        QVERIFY(QDir(program).mkpath(QStringLiteral("data/demo-x"))); // maps next to the program win
+        QCOMPARE(DemoOptions::defaultDataRoot(program), QDir::cleanPath(program + QStringLiteral("/data")));
+
+        QTemporaryDir chosen;
+        qputenv("TG_DATA_DIR", chosen.path().toUtf8());
+        QCOMPARE(DemoOptions::defaultDataRoot(program), QDir::cleanPath(chosen.path()));
+        qputenv("TG_DATA_DIR", "/does/not/exist");
+        QCOMPARE(DemoOptions::defaultDataRoot(program), QDir::cleanPath(program + QStringLiteral("/data")));
         qunsetenv("TG_DATA_DIR");
     }
 

@@ -55,6 +55,12 @@ bash tools/dev.sh build
 bash tools/dev.sh run --map yerevan --lang hy
 ```
 
+Windows-ում `bash tools/package.sh` հրամանը ամեն ինչ հավաքում է `dist/ParagliderSimulator/` պանակում (մոտ 260 ՄԲ)։ Այնտեղից
+ծրագիրը բացվում է `ParagliderSimulator.exe` ֆայլի կրկնակի սեղմումով, նաև այլ համակարգիչներում։
+
+Qt Creator-ի, Visual Studio-ի կամ VS Code-ի համար մեկ անգամ գործարկեք `bash tools/ide-setup.sh` և ընտրեք
+**Paraglider Simulator** կարգավորումը (preset)։
+
 ## Իրավունքներ և աղբյուրներ
 
 © 2026 Mohsen Mazaheri։ Բոլոր իրավունքները պաշտպանված են. կոդը հրապարակված է կարդալու, ոչ թե վերաօգտագործելու համար

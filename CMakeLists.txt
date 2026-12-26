@@ -34,21 +34,21 @@ if(TG_BUILD_TESTS)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
 endif()
 
-# 3D renderer: osgEarth when available (AUTO), required (ON) or never (OFF, placeholder only).
-set(TG_WITH_OSGEARTH AUTO CACHE STRING "Build the osgEarth 3D renderer: AUTO, ON or OFF")
-set_property(CACHE TG_WITH_OSGEARTH PROPERTY STRINGS AUTO ON OFF)
+# The 3D view needs osgEarth. OFF builds everything else and shows a notice instead of the 3D view.
+option(TG_WITH_OSGEARTH "Build the osgEarth 3D view" ON)
 set(TG_HAVE_OSGEARTH OFF)
-if(NOT TG_WITH_OSGEARTH STREQUAL "OFF")
-    if(TG_WITH_OSGEARTH STREQUAL "ON")
-        find_package(osgEarth CONFIG REQUIRED)
-    else()
-        find_package(osgEarth CONFIG QUIET)
+if(TG_WITH_OSGEARTH)
+    find_package(osgEarth CONFIG QUIET)
+    if(NOT osgEarth_FOUND)
+        message(FATAL_ERROR
+            "osgEarth was not found, so the 3D view cannot be built.\n"
+            "Use the conda environment: see \"Build and run\" in README.md. In Qt Creator or Visual Studio choose "
+            "the preset \"Paraglider Simulator\" (tools/ide-setup.sh writes it), not a plain Qt kit.\n"
+            "To build without the 3D view on purpose: -DTG_WITH_OSGEARTH=OFF")
     endif()
-    if(osgEarth_FOUND)
-        find_package(Qt6 6.8 REQUIRED COMPONENTS OpenGL OpenGLWidgets)
-        find_package(GDAL REQUIRED)
-        set(TG_HAVE_OSGEARTH ON)
-    endif()
+    find_package(Qt6 6.8 REQUIRED COMPONENTS OpenGL OpenGLWidgets)
+    find_package(GDAL REQUIRED)
+    set(TG_HAVE_OSGEARTH ON)
 endif()
 message(STATUS "TerraGlide: osgEarth 3D renderer ${TG_HAVE_OSGEARTH} (osgEarth ${osgEarth_VERSION})")
 

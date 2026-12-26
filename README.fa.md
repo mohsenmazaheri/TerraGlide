@@ -60,6 +60,12 @@ bash tools/dev.sh run --map tehran --lang fa
 
 <div dir="rtl">
 
+در ویندوز دستور <code>bash tools/package.sh</code> همه چیز را در پوشه <code>dist/ParagliderSimulator</code> جمع می‌کند (حدود
+۲۶۰ مگابایت). آنجا روی <code>ParagliderSimulator.exe</code> دابل‌کلیک کنید؛ این پوشه روی رایانه‌های دیگر هم اجرا می‌شود.
+
+برای Qt Creator، Visual Studio یا VS Code یک بار <code>bash tools/ide-setup.sh</code> را اجرا کنید، پوشه پروژه را باز کنید و
+پیکربندی **Paraglider Simulator** را انتخاب کنید. کیت معمولی Qt موتور osgEarth را ندارد و نمای سه‌بعدی را نمی‌سازد.
+
 ## مالکیت و منابع
 
 © ۲۰۲۶ Mohsen Mazaheri. همه حقوق محفوظ است؛ کد برای خواندن منتشر شده، نه برای استفاده دوباره ([LICENSE](LICENSE)).

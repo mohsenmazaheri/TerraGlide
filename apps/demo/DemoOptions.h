@@ -14,7 +14,7 @@ namespace TerraGlide::Demo {
 
 /// Command-line options of the demo:
 ///   --map <tehran|yerevan>   start map (default: the last one used)
-///   --data <dir>             folder with the map files (default: $TG_DATA_DIR, else <app dir>/data, else ./data)
+///   --data <dir>             folder with the map files (default: see defaultDataRoot)
 ///   --lang <en|hy|fa>        start language (default: the last one used)
 ///   --camera <behind|pilot|orbit|above>
 ///   --stick <x,y>            holds the joystick, each from -1 to 1 (for screenshots)
@@ -32,7 +32,9 @@ struct DemoOptions
     /// Parses `arguments` (argv including the program name). Unknown options and values are ignored.
     static DemoOptions parse(const QStringList& arguments, const QString& applicationDir);
 
-    /// The first existing candidate of $TG_DATA_DIR, <applicationDir>/data, ./data (or ./data if none exist).
+    /// $TG_DATA_DIR if it exists; else the first `data` folder with maps (demo-*) in the program's folder
+    /// or up to four folders above it (a build inside the repository), or in the current folder. Without
+    /// any: <applicationDir>/data, so messages name a sensible place.
     static QString defaultDataRoot(const QString& applicationDir);
 };
 
