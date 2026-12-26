@@ -145,6 +145,7 @@ private slots:
 
     void startsAtTheHomeOfTheMap()
     {
+        const LanguageManager languages; // sets the number format; without it the computer's own applies
         MapSimWidget widget;
         QSignalSpy spy(&widget, &MapSimWidget::stateChanged);
         widget.setCatalog(testCatalog());
