@@ -59,7 +59,8 @@ Windows-ում `bash tools/package.sh` հրամանը ամեն ինչ հավաք
 ծրագիրը բացվում է `ParagliderSimulator.exe` ֆայլի կրկնակի սեղմումով, նաև այլ համակարգիչներում։
 
 Qt Creator-ի, Visual Studio-ի կամ VS Code-ի համար մեկ անգամ գործարկեք `bash tools/ide-setup.sh` և ընտրեք
-**Paraglider Simulator** կարգավորումը (preset)։
+**Paraglider Simulator** կարգավորումը (preset)։ Եթե նախագիծն արդեն բացել եք Qt Creator-ում, հրամանից հետո ընտրեք
+Build > Reload CMake Presets։
 
 ## Իրավունքներ և աղբյուրներ
 
