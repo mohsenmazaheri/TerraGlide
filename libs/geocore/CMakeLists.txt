@@ -7,6 +7,7 @@ tg_add_library(geocore
         src/Geodesy.cpp
         src/LocalFrame.cpp
         include/terraglide/geocore/Angles.h
+        include/terraglide/geocore/GeoBounds.h
         include/terraglide/geocore/GeoPoint.h
         include/terraglide/geocore/Geodesy.h
         include/terraglide/geocore/LocalFrame.h)

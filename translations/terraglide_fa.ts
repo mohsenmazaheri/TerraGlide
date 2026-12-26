@@ -2,66 +2,18 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fa_IR" sourcelanguage="en">
 <context>
-    <name>TerraGlide::Demo::MainWindow</name>
+    <name>TerraGlide::Demo::GoToDialog</name>
     <message>
-        <source>Invalid position</source>
-        <translation>موقعیت نامعتبر است</translation>
+        <source>Go to a GPS position</source>
+        <translation>رفتن به موقعیت GPS</translation>
     </message>
     <message>
-        <source>Cannot load the data catalog: %1</source>
-        <translation>بارگذاری فهرست داده ممکن نشد: %1</translation>
+        <source>Go</source>
+        <translation>برو</translation>
     </message>
     <message>
-        <source>Data files not found under %1</source>
-        <translation>فایل‌های داده در %1 پیدا نشد</translation>
-    </message>
-    <message>
-        <source>&lt;h3&gt;TerraGlide %1&lt;/h3&gt;&lt;p&gt;Offline 3D and 2D map with a flight-navigation simulator.&lt;/p&gt;&lt;p&gt;Copyright © 2026 Mohsen Mazaheri. All rights reserved.&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;TerraGlide %1&lt;/h3&gt;&lt;p&gt;نقشه آفلاین سه‌بعدی و دوبعدی با شبیه‌ساز پیمایش پروازی.&lt;/p&gt;&lt;p&gt;Copyright © 2026 Mohsen Mazaheri. همه حقوق محفوظ است.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>Map data</source>
-        <translation>داده‌های نقشه</translation>
-    </message>
-    <message>
-        <source>About TerraGlide</source>
-        <translation>درباره TerraGlide</translation>
-    </message>
-    <message>
-        <source>TerraGlide Demo</source>
-        <translation>دموی TerraGlide</translation>
-    </message>
-    <message>
-        <source>&amp;File</source>
-        <translation>&amp;پرونده</translation>
-    </message>
-    <message>
-        <source>&amp;Quit</source>
-        <translation>&amp;خروج</translation>
-    </message>
-    <message>
-        <source>&amp;View</source>
-        <translation>&amp;نما</translation>
-    </message>
-    <message>
-        <source>&amp;Camera mode</source>
-        <translation>حالت &amp;دوربین</translation>
-    </message>
-    <message>
-        <source>&amp;Language</source>
-        <translation>&amp;زبان</translation>
-    </message>
-    <message>
-        <source>&amp;Help</source>
-        <translation>&amp;راهنما</translation>
-    </message>
-    <message>
-        <source>&amp;About TerraGlide</source>
-        <translation>&amp;درباره TerraGlide</translation>
-    </message>
-    <message>
-        <source>Go to position</source>
-        <translation>رفتن به موقعیت</translation>
+        <source>Cancel</source>
+        <translation>انصراف</translation>
     </message>
     <message>
         <source>Latitude</source>
@@ -75,9 +27,170 @@
         <source>Altitude (m)</source>
         <translation>ارتفاع (متر)</translation>
     </message>
+</context>
+<context>
+    <name>TerraGlide::Demo::MainWindow</name>
     <message>
-        <source>Go</source>
-        <translation>برو</translation>
+        <source>Map data</source>
+        <translation>داده‌های نقشه</translation>
+    </message>
+    <message>
+        <source>&amp;Quit</source>
+        <translation>&amp;خروج</translation>
+    </message>
+    <message>
+        <source>Keyboard</source>
+        <translation>صفحه‌کلید</translation>
+    </message>
+    <message>
+        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;More and less lift&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing='8'&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;گردش به چپ و راست&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کاهش و افزایش ارتفاع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تندتر و کندتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, Page Down&lt;/b&gt;&lt;/td&gt;&lt;td&gt;نیروی بالابر بیشتر و کمتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;توقف و ادامه&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;بازگشت به نقطه شروع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 تا F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تغییر دوربین&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>بستن</translation>
+    </message>
+    <message>
+        <source>Cannot load the map: %1</source>
+        <translation>نقشه باز نشد: %1</translation>
+    </message>
+    <message>
+        <source>Map files not found under %1</source>
+        <translation>فایل‌های نقشه در %1 پیدا نشد</translation>
+    </message>
+    <message>
+        <source>&lt;h3&gt;Paraglider Simulator %1&lt;/h3&gt;&lt;p&gt;Fly over Yerevan and Tehran, without an internet connection.&lt;/p&gt;&lt;p&gt;Copyright © 2026 Mohsen Mazaheri. All rights reserved.&lt;/p&gt;</source>
+        <translation>&lt;h3&gt;شبیه‌ساز پاراگلایدر %1&lt;/h3&gt;&lt;p&gt;پرواز بر فراز ایروان و تهران، بدون نیاز به اینترنت.&lt;/p&gt;&lt;p&gt;Copyright © 2026 Mohsen Mazaheri. همه حقوق محفوظ است.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>About Paraglider Simulator</source>
+        <translation>درباره شبیه‌ساز پاراگلایدر</translation>
+    </message>
+    <message>
+        <source>Paraglider Simulator</source>
+        <translation>شبیه‌ساز پاراگلایدر</translation>
+    </message>
+    <message>
+        <source>&amp;Flight</source>
+        <translation>&amp;پرواز</translation>
+    </message>
+    <message>
+        <source>&amp;Go to a GPS position…</source>
+        <translation>&amp;رفتن به موقعیت GPS…</translation>
+    </message>
+    <message>
+        <source>&amp;Restart</source>
+        <translation>&amp;شروع دوباره</translation>
+    </message>
+    <message>
+        <source>&amp;Camera</source>
+        <translation>&amp;دوربین</translation>
+    </message>
+    <message>
+        <source>&amp;Language</source>
+        <translation>&amp;زبان</translation>
+    </message>
+    <message>
+        <source>&amp;Help</source>
+        <translation>&amp;راهنما</translation>
+    </message>
+    <message>
+        <source>&amp;Keyboard</source>
+        <translation>&amp;صفحه‌کلید</translation>
+    </message>
+    <message>
+        <source>&amp;About Paraglider Simulator</source>
+        <translation>&amp;درباره شبیه‌ساز پاراگلایدر</translation>
+    </message>
+    <message>
+        <source>Tool bar</source>
+        <translation>نوار ابزار</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>نقشه</translation>
+    </message>
+    <message>
+        <source>Camera</source>
+        <translation>دوربین</translation>
+    </message>
+</context>
+<context>
+    <name>TerraGlide::FlightControlPanel</name>
+    <message>
+        <source>Continue</source>
+        <translation>ادامه</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>توقف</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>سرعت</translation>
+    </message>
+    <message>
+        <source>Lift</source>
+        <translation>نیروی بالابر</translation>
+    </message>
+    <message>
+        <source>Rising air or motor thrust</source>
+        <translation>جریان بالارونده هوا یا نیروی موتور</translation>
+    </message>
+    <message>
+        <source>Wind</source>
+        <translation>سرعت باد</translation>
+    </message>
+    <message>
+        <source>Wind from</source>
+        <translation>جهت باد</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>شتاب زمان</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>شروع دوباره</translation>
+    </message>
+    <message>
+        <source>Joystick</source>
+        <translation>جویستیک</translation>
+    </message>
+    <message>
+        <source>Left and right turn, forward dives, back climbs</source>
+        <translation>چپ و راست برای گردش، جلو برای کاهش ارتفاع، عقب برای اوج گرفتن</translation>
+    </message>
+</context>
+<context>
+    <name>TerraGlide::FlightHud</name>
+    <message>
+        <source>Speed</source>
+        <translation>سرعت</translation>
+    </message>
+    <message>
+        <source>Altitude</source>
+        <translation>ارتفاع</translation>
+    </message>
+    <message>
+        <source>Above ground</source>
+        <translation>فاصله از زمین</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>نرخ صعود</translation>
+    </message>
+    <message>
+        <source>Heading</source>
+        <translation>جهت</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>پرواز متوقف است</translation>
+    </message>
+    <message>
+        <source>Edge of the map: turn around</source>
+        <translation>لبه نقشه است؛ دور بزنید</translation>
     </message>
 </context>
 <context>
@@ -111,7 +224,12 @@
     <message>
         <source>%1 km/h</source>
         <extracomment>Speed in kilometres per hour</extracomment>
-        <translation>%1 کیلومتر بر ساعت</translation>
+        <translation>%1 کیلومتر/ساعت</translation>
+    </message>
+    <message>
+        <source>%1 m/s</source>
+        <extracomment>Climb or sink rate in metres per second</extracomment>
+        <translation>%1 متر/ثانیه</translation>
     </message>
     <message>
         <source>%1°</source>
@@ -121,62 +239,27 @@
 <context>
     <name>TerraGlide::MapSimWidget</name>
     <message>
+        <source>Pilot</source>
+        <translation>دید خلبان</translation>
+    </message>
+    <message>
         <source>Orbit</source>
-        <translation>مداری</translation>
+        <translation>چرخش آزاد</translation>
     </message>
     <message>
-        <source>Top-down</source>
-        <translation>نمای از بالا</translation>
+        <source>From above</source>
+        <translation>از بالا</translation>
     </message>
     <message>
-        <source>Fly</source>
-        <translation>پرواز</translation>
-    </message>
-    <message>
-        <source>Latitude: %1</source>
-        <translation>عرض جغرافیایی: %1</translation>
-    </message>
-    <message>
-        <source>Longitude: %1</source>
-        <translation>طول جغرافیایی: %1</translation>
-    </message>
-    <message>
-        <source>Altitude: %1</source>
-        <translation>ارتفاع: %1</translation>
-    </message>
-    <message>
-        <source>Heading: %1</source>
-        <translation>جهت: %1</translation>
-    </message>
-    <message>
-        <source>Speed: %1</source>
-        <translation>سرعت: %1</translation>
-    </message>
-    <message>
-        <source>Mode: %1</source>
-        <translation>حالت: %1</translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <translation>متوقف</translation>
-    </message>
-</context>
-<context>
-    <name>TerraGlide::PlaceholderMap2DView</name>
-    <message>
-        <source>2D map (MapLibre) — coming in phase 5</source>
-        <translation>نقشه دوبعدی (MapLibre) — در فاز ۵</translation>
-    </message>
-    <message>
-        <source>Basemap found</source>
-        <translation>نقشه پایه پیدا شد</translation>
+        <source>Behind</source>
+        <translation>پشت سر</translation>
     </message>
 </context>
 <context>
     <name>TerraGlide::PlaceholderMapRenderer</name>
     <message>
-        <source>3D view (osgEarth) — coming in phase 3</source>
-        <translation>نمای سه‌بعدی (osgEarth) — در فاز ۳</translation>
+        <source>The 3D view is not available in this build.</source>
+        <translation>نمای سه‌بعدی در این نسخه در دسترس نیست.</translation>
     </message>
     <message>
         <source>Data set: %1 — layers: %2</source>
@@ -185,6 +268,21 @@
     <message>
         <source>Missing files: %1</source>
         <translation>فایل‌های پیدانشده: %1</translation>
+    </message>
+</context>
+<context>
+    <name>TerraGlide::VectorMapView</name>
+    <message>
+        <source>The 2D map file was not found.</source>
+        <translation>فایل نقشه دوبعدی پیدا نشد.</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 کیلومتر</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 متر</translation>
     </message>
 </context>
 </TS>

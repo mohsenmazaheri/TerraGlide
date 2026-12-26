@@ -25,11 +25,6 @@ void PlaceholderMapRenderer::loadCatalog(const DataCatalog& catalog)
     refresh();
 }
 
-void PlaceholderMapRenderer::setState(const SimulationState& state)
-{
-    m_state = state;
-}
-
 void PlaceholderMapRenderer::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange)
@@ -40,7 +35,7 @@ void PlaceholderMapRenderer::changeEvent(QEvent* event)
 void PlaceholderMapRenderer::refresh()
 {
     const QLocale locale;
-    QString text = tr("3D view (osgEarth) — coming in phase 3");
+    QString text = tr("The 3D view is not available in this build.");
     if (!m_catalogName.isEmpty()) {
         text += QLatin1Char('\n') + tr("Data set: %1 — layers: %2").arg(m_catalogName, locale.toString(m_layerCount));
         if (m_missingCount > 0)

@@ -25,22 +25,6 @@ std::optional<DataCatalog> fail(QString* error, const QString& message)
 
 } // namespace
 
-bool GeoBounds::isValid() const
-{
-    return west >= -180.0 && east <= 180.0 && south >= -90.0 && north <= 90.0 && west < east && south < north;
-}
-
-bool GeoBounds::contains(const GeoPoint& point) const
-{
-    return point.longitudeDeg >= west && point.longitudeDeg <= east && point.latitudeDeg >= south &&
-           point.latitudeDeg <= north;
-}
-
-GeoPoint GeoBounds::center() const
-{
-    return {(south + north) / 2.0, (west + east) / 2.0, 0.0};
-}
-
 QString layerKindToString(LayerKind kind)
 {
     switch (kind) {
@@ -78,6 +62,9 @@ std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const Q
     catalog.m_name = root.value(QLatin1String("name")).toString();
     if (catalog.m_name.isEmpty())
         return fail(error, QStringLiteral("\"name\" is required"));
+    const QJsonObject names = root.value(QLatin1String("names")).toObject();
+    for (auto it = names.begin(); it != names.end(); ++it)
+        catalog.m_localNames.insert(it.key(), it.value().toString());
 
     const QJsonArray bounds = root.value(QLatin1String("bounds")).toArray();
     if (bounds.size() != 4)
@@ -100,6 +87,7 @@ std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const Q
         if (!point.isValid())
             return fail(error, QStringLiteral("\"home\" needs a valid lat and lon"));
         catalog.m_home = point;
+        catalog.m_homeHeadingDeg = home.value(QLatin1String("heading")).toDouble(0.0);
     }
 
     const QJsonArray layers = root.value(QLatin1String("layers")).toArray();
@@ -140,6 +128,11 @@ std::optional<DataCatalog> DataCatalog::load(const QString& catalogFile, const Q
     if (!file.open(QIODevice::ReadOnly))
         return fail(error, QStringLiteral("cannot open %1: %2").arg(catalogFile, file.errorString()));
     return fromJson(file.readAll(), dataRoot, error);
+}
+
+QString DataCatalog::name(const QString& languageCode) const
+{
+    return m_localNames.value(languageCode, m_name);
 }
 
 const DataLayer* DataCatalog::layer(const QString& id) const

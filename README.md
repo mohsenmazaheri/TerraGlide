@@ -1,69 +1,85 @@
-# TerraGlide
+# Paraglider Simulator
 
-Offline 3D + 2D map module with a flight-navigation simulator, built with Qt 6 / C++ for Linux and Windows,
-using only free tools and data.
+**English** · [Հայերեն](README.hy.md) · [فارسی](README.fa.md)
 
-ماژول گرافیکی نقشه سه‌بعدی و دوبعدی آفلاین با شبیه‌ساز پیمایش پروازی، با Qt 6 / C++ برای لینوکس و ویندوز،
-فقط با ابزار و داده رایگان.
+Fly a paraglider over real 3D maps of Yerevan and Tehran. The maps are stored on your computer, so the simulator
+works without an internet connection. The program speaks English, Armenian and Persian and runs on Windows and Linux.
 
-- 3D: osgEarth (OpenSceneGraph) · 2D: MapLibre Native Qt
-- Data: Copernicus GLO-30 DEM, Sentinel-2 / Landsat imagery, OpenStreetMap
-- Mouse + keyboard flight navigation (Fly / Orbit / Top-down)
-- English / فارسی UI with runtime language switching (map labels included)
+![Paraglider over Yerevan with Mount Ararat on the horizon, English interface](docs/images/yerevan-en.jpg)
 
-**Design and decisions:** [docs/DESIGN.md](docs/DESIGN.md) (Persian)
+![Paraglider over Tehran heading for the Alborz mountains, English interface](docs/images/tehran-en.jpg)
 
-## Status
+## What it does
 
-Phases 0 (design), 1 (project skeleton) and 2 (Tehran demo data, [data/README.md](data/README.md)) done.
-The 3D and 2D views are placeholders until phases 3 (osgEarth) and 5 (MapLibre).
-Next: phase 3, the osgEarth 3D view.
+- Real terrain and satellite images: Mount Ararat stands on the horizon of Yerevan, the Alborz behind Tehran.
+- An on-screen joystick and sliders steer the glider in every direction and make it faster or slower.
+- The paraglider banks in turns, sinks faster at high speed and drifts with the wind.
+- Four cameras: behind the wing, the pilot's view, a free orbit and straight down.
+- A city map with streets and districts follows the flight and draws its track.
+- Switch between English, Armenian and Persian at any time. Labels, numbers and place names change too, and Persian
+  runs from right to left. Places that have no name in your language on OpenStreetMap appear in English or in the
+  local script.
 
-## Layout
+## Controls
 
-```
-libs/geocore   WGS84 <-> ECEF <-> ENU, angles (plain C++)
-libs/sim       SimulationState, fixed-step SimulationClock, position sources
-libs/data      DataCatalog (resources/catalogs/*.json -> files under a data root)
-libs/i18n      LanguageManager (en/fa at runtime, RTL), LocalFormat (digits, units)
-libs/map3d     IMapRenderer (placeholder; osgEarth in phase 3)
-libs/map2d     IMap2DView (placeholder; MapLibre in phase 5)
-libs/ui        MapSimWidget: the widget host applications embed
-apps/demo      TerraGlideDemo: menus, language switch, "go to" position bar
-tests/         Qt Test suites, one per module
-translations/  terraglide_fa.ts (English is the source language)
-```
+| Joystick or keys | Effect |
+|---|---|
+| Joystick left, right or `←` `→` | turn |
+| Joystick forward, back or `↑` `↓` | dive, climb |
+| **Speed** slider or `+` `-` | 22 to 90 km/h |
+| **Lift** slider or `Page Up` `Page Down` | rising air or motor thrust |
+| **Wind**, **Wind from** sliders | wind speed and direction |
+| **Time** slider | runs the flight up to 30 times faster |
+| `Space`, `Home` | pause, back to the start |
+| `F1` to `F4` | camera: behind, pilot, orbit, from above |
+| Drag and wheel on the 3D view | look around, change the distance |
+| Double-click on the 2D map, `Ctrl+G` | go to a place or a GPS position |
 
-## Build
+## Build and run
 
-Requirements: CMake 3.25+, Ninja, a C++20 compiler and Qt 6.8 or newer (Core, Gui, Widgets, Test, Linguist).
-
-```bash
-# Any platform: point QT_ROOT_DIR at the Qt kit, e.g. ~/Qt/6.8.3/gcc_64 or C:/Qt/6.8.3/msvc2022_64
-cmake --preset debug && cmake --build --preset debug && ctest --preset debug
-```
-
-This Windows machine: `CMakeUserPresets.json` (not in git) has a `mingw-debug` preset for Qt 6.12 MinGW 13.1
-(`C:\Qt`); use Qt's CMake (`C:\Qt\Tools\CMake_64\bin`). Binaries land in `build/<preset>/`.
+There is no download yet; you build the program from source. You need Git, a conda tool such as
+[micromamba](https://mamba.readthedocs.io), a graphics card with OpenGL 4 and, on Windows, Visual Studio 2022 with C++.
+Use Git Bash for the commands on Windows.
 
 ```bash
-cmake --preset mingw-debug && cmake --build --preset mingw-debug && ctest --preset mingw-debug
+# 1. Libraries (Qt 6, OpenSceneGraph, GDAL) and osgEarth, once. osgEarth takes about 20 minutes to build.
+micromamba create -p ../tools/envs/terraglide-dev -f environment.yml
+TG_DEV_ENV=../tools/envs/terraglide-dev bash tools/build-osgearth.sh
+
+# 2. The maps, once (see data/README.md)
+micromamba create -p ../tools/envs/terraglide-tools -c conda-forge python=3.12 gdal pmtiles
+TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh
+
+# 3. The simulator
+bash tools/dev.sh build
+bash tools/dev.sh run --map yerevan --lang en      # maps: yerevan, tehran; languages: en, hy, fa
 ```
 
-Run the demo with the offline data: `TerraGlideDemo --data <repo>/data [--lang fa]`.
-After changing UI strings: `cmake --build --preset <preset> --target update_translations`, then translate the new
-entries in `translations/terraglide_fa.ts`.
+On Windows, `bash tools/package.sh` puts everything into `dist/ParagliderSimulator/` (about 260 MB). Start
+`ParagliderSimulator.exe` there with a double-click; the folder also runs on other computers.
 
-CI (`.github/workflows/ci.yml`) builds and tests on Ubuntu 24.04 (GCC) and Windows (MSVC) with Qt 6.8.3 and
-warnings as errors.
+For Qt Creator, Visual Studio or VS Code run `bash tools/ide-setup.sh` once, open the folder and choose the preset
+**Paraglider Simulator**. A plain Qt kit has no osgEarth and cannot build the 3D view.
 
-## License
+`bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps in a real window.
 
-Copyright (c) 2026 Mohsen Mazaheri. All rights reserved. Proprietary; see [LICENSE](LICENSE).
-Third-party software and data: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Use the widget in your own Qt program
 
-## Contributing workflow
+`MapSimWidget` (3D view, instruments and 2D map), `JoystickWidget` and `FlightControlPanel` are ordinary Qt widgets:
 
-Work on a branch (`phase-N/topic`), open a pull request, squash-merge into `main`. A local `pre-push` hook
-(`tools/git-hooks/`, enabled with `git config core.hooksPath tools/git-hooks`) refuses direct and force pushes to
-an existing `main`.
+```cpp
+auto* simulator = new TerraGlide::MapSimWidget(parent);
+simulator->setSidePanel(new TerraGlide::FlightControlPanel(simulator->controller()));
+simulator->setCatalog(*TerraGlide::DataCatalog::load("yerevan.json", QDir("data")));
+simulator->controller().start();
+connect(simulator, &TerraGlide::MapSimWidget::stateChanged, this,
+        [](const TerraGlide::SimulationState& state) { /* position, heading, speed */ });
+```
+
+How it is built and why: [docs/DESIGN.md](docs/DESIGN.md) (in Persian).
+
+## License and sources
+
+Copyright © 2026 Mohsen Mazaheri. All rights reserved; the code is public to read, not to reuse ([LICENSE](LICENSE)).
+Map data © OpenStreetMap contributors, Protomaps; contains modified Copernicus Sentinel data 2026; elevation from
+Copernicus DEM and SRTM. All components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

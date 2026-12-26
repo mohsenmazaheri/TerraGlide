@@ -1,0 +1,102 @@
+// Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
+// SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#include "MainWindow.h"
+
+#include "terraglide/geocore/Geodesy.h"
+#include "terraglide/map3d/IMapRenderer.h"
+#include "terraglide/ui/FlightControlPanel.h"
+#include "terraglide/ui/JoystickWidget.h"
+#include "terraglide/ui/MapSimWidget.h"
+#include "terraglide/ui/Theme.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QSlider>
+#include <QTest>
+
+using namespace TerraGlide;
+using namespace TerraGlide::Demo;
+
+namespace {
+
+/// How many clearly different colours the 3D view shows: an empty view has a handful, terrain hundreds.
+qsizetype colorsIn(QWidget* view)
+{
+    const QImage image = view->grab().toImage().scaled(96, 96).convertToFormat(QImage::Format_RGB32);
+    QSet<QRgb> colors;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x)
+            colors.insert(image.pixel(x, y) & 0xF8F8F8);
+    }
+    return colors.size();
+}
+
+} // namespace
+
+/// The whole program on a real screen with OpenGL and the downloaded maps. Skipped by CTest and CI (no
+/// graphics card there); run it with: bash tools/dev.sh window-test
+class TestWindow : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase()
+    {
+        if (QGuiApplication::platformName() == QLatin1String("offscreen"))
+            QSKIP("needs a screen and OpenGL");
+        Theme::apply(*qApp);
+    }
+
+    void fliesOverBothCities()
+    {
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QStringLiteral(TG_SOURCE_DIR "/data"));
+        FlightController& flight = window.mapSim()->controller();
+        QWidget* view = window.mapSim()->mapRenderer()->widget();
+        window.show();
+        flight.start();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // Changing maps, languages and cameras while flying.
+        for (const char* map : {"yerevan", "tehran", "yerevan"}) {
+            QVERIFY(window.showMap(QLatin1String(map)));
+            QVERIFY2(window.statusText().isEmpty(), qPrintable(window.statusText()));
+            for (const Language language : LanguageManager::all())
+                QVERIFY(languages.setLanguage(language));
+            for (const CameraMode mode : {CameraMode::Pilot, CameraMode::Orbit, CameraMode::TopDown, CameraMode::Fly}) {
+                flight.setCameraMode(mode);
+                QTest::qWait(150);
+            }
+            QTRY_VERIFY2_WITH_TIMEOUT(colorsIn(view) > 250, map, 15000);
+            QVERIFY(flight.state().heightAboveGroundM && *flight.state().heightAboveGroundM > 100.0);
+        }
+
+        // A real mouse drag on the joystick turns the glider; letting go levels it out.
+        JoystickWidget* stick = window.controls()->joystick();
+        const QPoint middle = stick->rect().center();
+        const double heading = flight.state().headingDeg;
+        QTest::mousePress(stick, Qt::LeftButton, {}, middle);
+        QTest::mouseMove(stick, middle + QPoint(50, 0));
+        QTest::qWait(1500);
+        QVERIFY(flight.state().rollDeg > 20.0);
+        QTest::mouseRelease(stick, Qt::LeftButton, {}, middle + QPoint(50, 0));
+        QVERIFY(flight.state().headingDeg != heading);
+        QTRY_VERIFY_WITH_TIMEOUT(std::abs(flight.state().rollDeg) < 2.0, 5000);
+
+        // The sliders change the speed of the glider and of time.
+        window.controls()->speedSlider()->setValue(80);
+        window.controls()->timeSlider()->setValue(20);
+        const GeoPoint before = flight.state().position;
+        QTest::qWait(1000);
+        QVERIFY(flight.state().speedMps > 20.0);
+        QVERIFY(Wgs84::chordDistanceM(before, flight.state().position) > 250.0);
+
+        window.resize(1000, 700);
+        QTest::qWait(300);
+        QVERIFY(colorsIn(view) > 250);
+    }
+};
+
+QTEST_MAIN(TestWindow)
+#include "tst_window.moc"

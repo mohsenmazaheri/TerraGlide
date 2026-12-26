@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #pragma once
 
+#include <QList>
 #include <QLocale>
 #include <QObject>
 #include <QTranslator>
@@ -11,10 +12,11 @@ namespace TerraGlide {
 enum class Language
 {
     English,
+    Armenian,
     Persian,
 };
 
-/// Switches the whole application between English and Persian at runtime: installs the translator
+/// Switches the whole application between English, Armenian and Persian at runtime: installs the translator
 /// (widgets then get QEvent::LanguageChange and retranslate themselves), sets the default QLocale
 /// used for numbers, and mirrors the layout for right-to-left languages.
 class LanguageManager : public QObject
@@ -31,9 +33,10 @@ public:
     [[nodiscard]] Language language() const { return m_language; }
     [[nodiscard]] QLocale locale() const { return localeFor(m_language); }
 
+    [[nodiscard]] static QList<Language> all(); ///< in the order a language menu shows them
     [[nodiscard]] static QLocale localeFor(Language language);
-    [[nodiscard]] static QString nativeName(Language language); ///< "English", "فارسی" — never translated
-    [[nodiscard]] static QString code(Language language);       ///< "en", "fa" (settings, map label fields)
+    [[nodiscard]] static QString nativeName(Language language); ///< "English", "Հայերեն", "فارسی": never translated
+    [[nodiscard]] static QString code(Language language);       ///< "en", "hy", "fa" (settings, map label fields)
     [[nodiscard]] static Language fromCode(const QString& code, Language fallback = Language::English);
 
 signals:

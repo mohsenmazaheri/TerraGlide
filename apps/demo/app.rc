@@ -1,0 +1,2 @@
+// The icon of ParagliderSimulator.exe in Explorer and on the task bar.
+IDI_ICON1 ICON "../../resources/icons/app.ico"

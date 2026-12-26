@@ -2,119 +2,119 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "terraglide/ui/MapSimWidget.h"
 
-#include "terraglide/i18n/LocalFormat.h"
+#include "terraglide/i18n/LanguageManager.h"
 #include "terraglide/map2d/IMap2DView.h"
 #include "terraglide/map3d/IMapRenderer.h"
+#include "terraglide/ui/FlightHud.h"
 
 #include <QEvent>
-#include <QLabel>
+#include <QHBoxLayout>
 #include <QLocale>
 #include <QSplitter>
-#include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace TerraGlide {
 
+namespace {
+constexpr double MapInset = 0.02; ///< keep this share of the map between the glider and the edge
+constexpr int HudMargin = 14;
+} // namespace
+
 MapSimWidget::MapSimWidget(QWidget* parent) : QWidget(parent)
 {
-    m_splitter = new QSplitter(Qt::Horizontal, this);
-    m_map3d = createMapRenderer(m_splitter);
-    m_map2d = createMap2DView(m_splitter);
-    m_splitter->addWidget(m_map3d->widget());
-    m_splitter->addWidget(m_map2d->widget());
-    m_splitter->setStretchFactor(0, 3);
-    m_splitter->setStretchFactor(1, 2);
+    m_columns = new QSplitter(Qt::Horizontal, this);
+    m_side = new QSplitter(Qt::Vertical, m_columns);
+    m_map3d = createMapRenderer(m_columns);
+    m_map2d = createMap2DView(m_side);
+    m_columns->addWidget(m_map3d->widget());
+    m_columns->addWidget(m_side);
+    m_side->addWidget(m_map2d->widget());
+    m_columns->setStretchFactor(0, 7);
+    m_columns->setStretchFactor(1, 4);
+    m_columns->setChildrenCollapsible(false);
+    m_side->setChildrenCollapsible(false);
 
-    m_hud = new QLabel(this);
-    m_hud->setObjectName(QStringLiteral("hud"));
-    m_hud->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_hud = new FlightHud(m_map3d->widget());
+    m_map3d->widget()->installEventFilter(this);
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->addWidget(m_splitter, 1);
-    layout->addWidget(m_hud);
+    layout->addWidget(m_columns);
 
-    connect(&m_positionSource, &IPositionSource::positionChanged, this, [this](const GeoPoint& position) {
-        m_state.position = position;
-        publishState();
+    m_controller.setGroundHeight([this](const GeoPoint& point) { return m_map3d->groundHeight(point); });
+    connect(&m_controller, &FlightController::stateChanged, this, &MapSimWidget::applyState);
+    m_map2d->setGoToHandler([this](const GeoPoint& place) {
+        GeoPoint target = place;
+        target.altitudeM = m_controller.state().position.altitudeM;
+        setPosition(target);
     });
-
     applyLanguage();
 }
 
-MapSimWidget::~MapSimWidget() = default;
+MapSimWidget::~MapSimWidget()
+{
+    m_controller.stop();
+    m_controller.disconnect(this);
+}
 
 void MapSimWidget::setCatalog(const DataCatalog& catalog)
 {
     m_catalog = catalog;
+    m_controller.setBounds(catalog.bounds().shrunk(MapInset));
     m_map3d->loadCatalog(catalog);
     m_map2d->loadCatalog(catalog);
-    setPosition(catalog.home());
+    restart();
 }
 
 bool MapSimWidget::setPosition(const GeoPoint& position)
 {
-    return m_positionSource.setPosition(position);
+    if (m_catalog && !m_catalog->bounds().contains(position))
+        return false;
+    return m_controller.placeAt(position, m_controller.state().headingDeg);
 }
 
-void MapSimWidget::setCameraMode(CameraMode mode)
+void MapSimWidget::restart()
 {
-    if (m_state.mode == mode)
-        return;
-    m_state.mode = mode;
-    publishState();
+    if (m_catalog)
+        m_controller.placeAt(m_catalog->home(), m_catalog->homeHeadingDeg());
 }
 
-void MapSimWidget::setState(const SimulationState& state)
+void MapSimWidget::setSidePanel(QWidget* panel)
 {
-    if (!state.position.isValid())
-        return;
-    m_state = state;
-    publishState();
+    m_side->addWidget(panel);
+    m_side->setStretchFactor(0, 1);
+    m_side->setStretchFactor(1, 0);
 }
 
-void MapSimWidget::publishState()
+void MapSimWidget::applyState(const SimulationState& state)
 {
-    m_map3d->setState(m_state);
-    m_map2d->setState(m_state);
-    updateHud();
-    emit stateChanged(m_state);
-}
-
-QString MapSimWidget::hudText() const
-{
-    return m_hud->text();
+    m_map3d->setState(state);
+    m_map2d->setState(state);
+    m_hud->setState(state);
+    emit stateChanged(state);
 }
 
 QString MapSimWidget::cameraModeName(CameraMode mode)
 {
     switch (mode) {
+    case CameraMode::Pilot: return tr("Pilot");
     case CameraMode::Orbit: return tr("Orbit");
-    case CameraMode::TopDown: return tr("Top-down");
+    case CameraMode::TopDown: return tr("From above");
     case CameraMode::Fly: break;
     }
-    return tr("Fly");
-}
-
-void MapSimWidget::updateHud()
-{
-    const LocalFormat format{QLocale()};
-    QStringList parts{
-        tr("Latitude: %1").arg(format.latitude(m_state.position.latitudeDeg)),
-        tr("Longitude: %1").arg(format.longitude(m_state.position.longitudeDeg)),
-        tr("Altitude: %1").arg(format.altitude(m_state.position.altitudeM)),
-        tr("Heading: %1").arg(format.heading(m_state.headingDeg)),
-        tr("Speed: %1").arg(format.speed(m_state.speedMps)),
-        tr("Mode: %1").arg(cameraModeName(m_state.mode)),
-    };
-    if (m_state.paused)
-        parts.append(tr("Paused"));
-    m_hud->setText(parts.join(QStringLiteral("   ")));
+    return tr("Behind");
 }
 
 void MapSimWidget::applyLanguage()
 {
-    m_map2d->setLabelLanguage(QLocale().language() == QLocale::Persian ? QStringLiteral("fa") : QStringLiteral("en"));
-    updateHud();
+    QString code = QStringLiteral("en");
+    for (const Language language : LanguageManager::all()) {
+        if (LanguageManager::localeFor(language).language() == QLocale().language())
+            code = LanguageManager::code(language);
+    }
+    m_map2d->setLabelLanguage(code);
+    m_map3d->setLabelLanguage(code);
 }
 
 void MapSimWidget::changeEvent(QEvent* event)
@@ -122,6 +122,21 @@ void MapSimWidget::changeEvent(QEvent* event)
     if (event->type() == QEvent::LanguageChange)
         applyLanguage();
     QWidget::changeEvent(event);
+}
+
+bool MapSimWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_map3d->widget() && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
+        placeHud();
+    return QWidget::eventFilter(watched, event);
+}
+
+void MapSimWidget::placeHud()
+{
+    const int available = m_map3d->widget()->width() - 2 * HudMargin;
+    const QSize size(std::min(m_hud->sizeHint().width(), available), m_hud->sizeHint().height());
+    m_hud->setGeometry((m_map3d->widget()->width() - size.width()) / 2, HudMargin, size.width(), size.height());
+    m_hud->raise();
 }
 
 } // namespace TerraGlide

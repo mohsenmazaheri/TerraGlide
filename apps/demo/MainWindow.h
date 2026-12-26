@@ -2,27 +2,30 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #pragma once
 
+#include "terraglide/data/DataCatalog.h"
 #include "terraglide/i18n/LanguageManager.h"
 #include "terraglide/sim/SimulationState.h"
 
+#include <QHash>
+#include <QList>
 #include <QMainWindow>
 
 class QAction;
 class QActionGroup;
-class QDoubleSpinBox;
+class QComboBox;
 class QLabel;
 class QMenu;
-class QPushButton;
 class QToolBar;
 
 namespace TerraGlide {
+class FlightControlPanel;
 class MapSimWidget;
 }
 
 namespace TerraGlide::Demo {
 
-/// Demo shell around MapSimWidget: menus (camera mode, language, about) and a "go to" bar for the
-/// GPS position (latitude, longitude, altitude).
+/// The Paraglider Simulator window: MapSimWidget with the flight controls, a tool bar to choose the map,
+/// the camera and the language, and menus with the rarer commands.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -31,48 +34,52 @@ public:
     explicit MainWindow(LanguageManager& languages, QWidget* parent = nullptr);
 
     [[nodiscard]] MapSimWidget* mapSim() const { return m_mapSim; }
-    void showStatus(const QString& message);
+    [[nodiscard]] FlightControlPanel* controls() const { return m_controls; }
     [[nodiscard]] QString statusText() const;
 
-    /// Loads a data catalog into the map; problems are reported in the status bar. Returns false if
-    /// the catalog itself could not be read (missing data files still return true).
-    bool openCatalog(const QString& catalogFile, const QString& dataRoot);
+    /// Reads the built-in map catalogs ("tehran", "yerevan"); their files are looked up under `dataRoot`.
+    void loadMaps(const QString& dataRoot);
+    [[nodiscard]] QStringList mapIds() const { return m_mapIds; }
+    [[nodiscard]] QString currentMap() const;
+    /// Shows a map; false for an unknown id. Missing files are reported in the status bar.
+    bool showMap(const QString& id);
+
+signals:
+    void mapChanged(const QString& id);
 
 protected:
     void changeEvent(QEvent* event) override;
 
 private:
     void createActions();
-    void createGoToBar();
+    void createToolBar();
     void retranslate();
-    void goToEnteredPosition();
+    void goToPosition();
     void showAbout();
-    void syncPositionFields(const SimulationState& state);
+    void syncCamera(const SimulationState& state);
 
     LanguageManager& m_languages;
     MapSimWidget* m_mapSim = nullptr;
+    FlightControlPanel* m_controls = nullptr;
+    QString m_dataRoot;
+    QStringList m_mapIds;
+    QHash<QString, DataCatalog> m_maps;
 
-    QMenu* m_fileMenu = nullptr;
+    QMenu* m_flightMenu = nullptr;
     QMenu* m_viewMenu = nullptr;
-    QMenu* m_cameraMenu = nullptr;
     QMenu* m_languageMenu = nullptr;
     QMenu* m_helpMenu = nullptr;
+    QAction* m_goToAction = nullptr;
+    QAction* m_restartAction = nullptr;
     QAction* m_quitAction = nullptr;
-    QAction* m_flyAction = nullptr;
-    QAction* m_orbitAction = nullptr;
-    QAction* m_topDownAction = nullptr;
-    QAction* m_englishAction = nullptr;
-    QAction* m_persianAction = nullptr;
     QAction* m_aboutAction = nullptr;
-
-    QToolBar* m_goToBar = nullptr;
-    QLabel* m_latLabel = nullptr;
-    QLabel* m_lonLabel = nullptr;
-    QLabel* m_altLabel = nullptr;
-    QDoubleSpinBox* m_latInput = nullptr;
-    QDoubleSpinBox* m_lonInput = nullptr;
-    QDoubleSpinBox* m_altInput = nullptr;
-    QPushButton* m_goButton = nullptr;
+    QAction* m_keysAction = nullptr;
+    QActionGroup* m_cameras = nullptr;
+    QActionGroup* m_languageActions = nullptr;
+    QToolBar* m_toolBar = nullptr;
+    QLabel* m_mapLabel = nullptr;
+    QLabel* m_cameraLabel = nullptr;
+    QComboBox* m_mapBox = nullptr;
 };
 
 } // namespace TerraGlide::Demo

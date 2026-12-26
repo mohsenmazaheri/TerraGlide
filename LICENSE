@@ -1,9 +1,9 @@
-TerraGlide
+Paraglider Simulator (TerraGlide)
 Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 
-This software and its source code are proprietary and confidential.
-No part of it may be copied, modified, distributed, sublicensed, or used
-in any form without prior written permission from the copyright holder.
+The source code is published so that people can read it and follow the project.
+No permission is given to copy, modify, distribute, sublicense or use it, in
+whole or in part, without prior written permission from the copyright holder.
 
-Third-party components and data are licensed under their own terms;
-see THIRD_PARTY_NOTICES.md.
+Third-party components, fonts and map data have their own licenses; see
+THIRD_PARTY_NOTICES.md.

@@ -23,17 +23,11 @@ bool LanguageManager::setLanguage(Language language)
     if (language == m_language)
         return true;
 
-    if (language == Language::English) {
-        // Source strings are English: no translator needed.
-        if (m_installed) {
-            QCoreApplication::removeTranslator(&m_translator);
-            m_installed = false;
-        }
-    } else {
-        if (m_installed) {
-            QCoreApplication::removeTranslator(&m_translator);
-            m_installed = false;
-        }
+    if (m_installed) {
+        QCoreApplication::removeTranslator(&m_translator);
+        m_installed = false;
+    }
+    if (language != Language::English) { // the source strings are English
         if (!m_translator.load(QStringLiteral(":/i18n/terraglide_%1.qm").arg(code(language))))
             return false;
         QCoreApplication::installTranslator(&m_translator);
@@ -49,9 +43,15 @@ bool LanguageManager::setLanguage(Language language)
     return true;
 }
 
+QList<Language> LanguageManager::all()
+{
+    return {Language::English, Language::Armenian, Language::Persian};
+}
+
 QLocale LanguageManager::localeFor(Language language)
 {
     switch (language) {
+    case Language::Armenian: return QLocale(QLocale::Armenian, QLocale::Armenia);
     case Language::Persian: return QLocale(QLocale::Persian, QLocale::Iran);
     case Language::English: break;
     }
@@ -61,6 +61,7 @@ QLocale LanguageManager::localeFor(Language language)
 QString LanguageManager::nativeName(Language language)
 {
     switch (language) {
+    case Language::Armenian: return QStringLiteral("Հայերեն");
     case Language::Persian: return QStringLiteral("فارسی");
     case Language::English: break;
     }
@@ -70,6 +71,7 @@ QString LanguageManager::nativeName(Language language)
 QString LanguageManager::code(Language language)
 {
     switch (language) {
+    case Language::Armenian: return QStringLiteral("hy");
     case Language::Persian: return QStringLiteral("fa");
     case Language::English: break;
     }
@@ -78,10 +80,10 @@ QString LanguageManager::code(Language language)
 
 Language LanguageManager::fromCode(const QString& value, Language fallback)
 {
-    if (value == QLatin1String("fa"))
-        return Language::Persian;
-    if (value == QLatin1String("en"))
-        return Language::English;
+    for (const Language language : all()) {
+        if (code(language) == value)
+            return language;
+    }
     return fallback;
 }
 

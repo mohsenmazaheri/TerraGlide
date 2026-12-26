@@ -1,0 +1,25 @@
+# Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#
+# Development dependencies (conda-forge), the same on Linux and Windows, locally and in CI:
+#   micromamba create -p <env> -f environment.yml
+# osgEarth is not packaged on conda-forge; tools/build-osgearth.sh builds osgearth 3.8.1 into the env.
+# (Changing that version must change this file too: CI caches the environment by this file's hash.)
+name: terraglide-dev
+channels:
+  - conda-forge
+dependencies:
+  - cmake
+  - ninja
+  - qt6-main
+  - openscenegraph 3.6.5
+  - libgdal-core
+  - zlib
+  - libcurl
+  - libsqlite
+  - geos
+  - spdlog
+  # Linux builds with conda's compiler and OpenGL headers; Windows uses MSVC from Visual Studio.
+  - sel(linux): cxx-compiler
+  - sel(linux): libgl-devel
+  - sel(linux): libegl-devel

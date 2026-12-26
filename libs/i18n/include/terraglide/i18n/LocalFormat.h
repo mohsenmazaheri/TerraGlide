@@ -11,7 +11,7 @@
 namespace TerraGlide {
 
 /// Locale-aware texts for the HUD and panels: digits, decimal separator and unit names follow the
-/// current language (Persian digits and "متر" in Persian, "m" in English).
+/// current language (Persian digits and "متر" in Persian, "մ" in Armenian, "m" in English).
 class LocalFormat
 {
     Q_DECLARE_TR_FUNCTIONS(TerraGlide::LocalFormat)
@@ -23,7 +23,9 @@ public:
     [[nodiscard]] QString longitude(double degrees) const; ///< "51.3380° E"
     [[nodiscard]] QString altitude(double metres) const;   ///< "2,500 m"
     [[nodiscard]] QString speed(double metresPerSecond) const; ///< "360 km/h"
+    [[nodiscard]] QString verticalSpeed(double metresPerSecond) const; ///< "+1.5 m/s"
     [[nodiscard]] QString heading(double degrees) const;   ///< "045°"
+    [[nodiscard]] QString factor(double value) const;      ///< "×5"
 
 private:
     QLocale m_locale;

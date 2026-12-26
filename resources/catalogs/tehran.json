@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "name": "Tehran",
+  "names": {
+    "en": "Tehran",
+    "hy": "Թեհրան",
+    "fa": "تهران"
+  },
+  "bounds": [
+    51.15,
+    35.55,
+    51.65,
+    35.95
+  ],
+  "home": {
+    "lat": 35.735,
+    "lon": 51.405,
+    "alt": 2450,
+    "heading": 8
+  },
+  "layers": [
+    {
+      "id": "dem-context",
+      "kind": "elevation",
+      "path": "demo-tehran/dem_context.tif",
+      "verticalDatum": "EGM2008",
+      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    },
+    {
+      "id": "dem",
+      "kind": "elevation",
+      "path": "demo-tehran/dem.tif",
+      "verticalDatum": "EGM2008",
+      "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    },
+    {
+      "id": "imagery-context",
+      "kind": "imagery",
+      "path": "demo-tehran/imagery_context.tif",
+      "attribution": "Contains modified Copernicus Sentinel data 2026"
+    },
+    {
+      "id": "imagery",
+      "kind": "imagery",
+      "path": "demo-tehran/imagery.tif",
+      "attribution": "Contains modified Copernicus Sentinel data 2026"
+    },
+    {
+      "id": "basemap",
+      "kind": "vectorTiles",
+      "path": "demo-tehran/basemap.mbtiles",
+      "attribution": "© OpenStreetMap contributors, Protomaps"
+    }
+  ]
+}

@@ -69,10 +69,13 @@ private slots:
     void readsHome()
     {
         const auto catalog = DataCatalog::fromJson(
-            catalogJson(TwoLayers, R"("home": {"lat": 35.7, "lon": 51.34, "alt": 2500}, )"), QDir::current());
+            catalogJson(TwoLayers, R"("home": {"lat": 35.7, "lon": 51.34, "alt": 2500, "heading": 45}, "names": {"fa": "آزمایش"}, )"), QDir::current());
         QVERIFY(catalog);
         QCOMPARE(catalog->home(), GeoPoint({35.7, 51.34, 2500.0}));
         QVERIFY(catalog->bounds().contains(catalog->home()));
+        QCOMPARE(catalog->homeHeadingDeg(), 45.0);
+        QCOMPARE(catalog->name(QStringLiteral("fa")), QStringLiteral("آزمایش"));
+        QCOMPARE(catalog->name(QStringLiteral("hy")), QStringLiteral("Test")); // no Armenian name given
     }
 
     void rejectsInvalidCatalogs_data()
@@ -115,16 +118,32 @@ private slots:
         QVERIFY(!layerKindFromString(QStringLiteral("Elevation")));
     }
 
-    void loadsTheTehranDemoCatalog()
+    void loadsTheBuiltInMaps_data()
     {
-        const QString file = QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/demo-tehran.json");
+        QTest::addColumn<QString>("id");
+        QTest::addColumn<QString>("datum");
+        QTest::addColumn<QString>("armenianName");
+        QTest::newRow("Yerevan") << QStringLiteral("yerevan") << QStringLiteral("EGM96") << QStringLiteral("Երևան");
+        QTest::newRow("Tehran") << QStringLiteral("tehran") << QStringLiteral("EGM2008") << QStringLiteral("Թեհրան");
+    }
+
+    void loadsTheBuiltInMaps()
+    {
+        QFETCH(QString, id);
+        QFETCH(QString, datum);
+        QFETCH(QString, armenianName);
         QString error;
-        const auto catalog = DataCatalog::load(file, QDir(QStringLiteral(TG_SOURCE_DIR "/data")), &error);
+        const auto catalog = DataCatalog::load(QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/%1.json").arg(id),
+                                               QDir(QStringLiteral(TG_SOURCE_DIR "/data")), &error);
         QVERIFY2(catalog, qPrintable(error));
-        QCOMPARE(catalog->layers().size(), 4);
         QVERIFY(catalog->bounds().contains(catalog->home()));
-        QCOMPARE(catalog->layer(QStringLiteral("dem"))->verticalDatum, QStringLiteral("EGM2008"));
-        QCOMPARE(catalog->attributions().size(), 4);
+        QCOMPARE(catalog->name(QStringLiteral("hy")), armenianName);
+        QVERIFY(!catalog->name(QStringLiteral("fa")).isEmpty());
+        QCOMPARE(catalog->layersOf(LayerKind::Elevation).size(), 2); // the region first, the city on top
+        QCOMPARE(catalog->layersOf(LayerKind::Imagery).size(), 2);
+        QCOMPARE(catalog->layersOf(LayerKind::VectorTiles).size(), 1);
+        QCOMPARE(catalog->layer(QStringLiteral("dem"))->verticalDatum, datum);
+        QCOMPARE(catalog->attributions().size(), 3);
     }
 
     void reportsUnreadableFiles()
