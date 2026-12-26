@@ -11,6 +11,8 @@
 
 namespace TerraGlide {
 
+class LabelPlacer;
+
 struct PlaceMark
 {
     QPointF at;        ///< widget pixels
@@ -18,6 +20,7 @@ struct PlaceMark
     double distanceM = 0.0;
     bool major = false; ///< city or town
     bool peak = false;
+    bool marked = false; ///< what the user searched for: always shown, with a pin
 };
 
 /// Transparent layer over the 3D view that writes the place names. Painted by Qt, so Persian and Armenian
@@ -34,6 +37,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    void paintPin(QPainter& painter, LabelPlacer& placer, const PlaceMark& mark);
+
     QList<PlaceMark> m_marks;
     HaloText m_text{Qt::white, QColor(18, 26, 38, 215), 3.6};
 };

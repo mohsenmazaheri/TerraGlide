@@ -5,10 +5,13 @@
 #include "terraglide/tiles/LabelPlacer.h"
 #include "terraglide/tiles/LabelText.h"
 #include "terraglide/tiles/MbtilesReader.h"
+#include "terraglide/tiles/PlaceFinder.h"
 #include "terraglide/tiles/PlaceIndex.h"
+#include "terraglide/tiles/SearchText.h"
 #include "terraglide/tiles/VectorTile.h"
 #include "terraglide/tiles/WebMercator.h"
 
+#include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -118,6 +121,115 @@ private slots:
         QCOMPARE(places[1].kind, Place::Kind::Peak);
         QCOMPARE(places[2].kind, Place::Kind::District);
         QVERIFY(std::abs(places[0].position.latitudeDeg - 40.18) < 0.05);
+    }
+
+    void comparesTextInThreeScripts()
+    {
+        QCOMPARE(searchText(QStringLiteral("  Café «L'Orange»  №۲ ")), QStringLiteral("cafe lorange no2"));
+        QCOMPARE(searchText(QStringLiteral("كوي آزادي")), searchText(QStringLiteral("کوی ازادی"))); // Arabic keyboard
+        QCOMPARE(searchText(QStringLiteral("نمایش\u200cگاه")), QStringLiteral("نمایش گاه"));
+        QCOMPARE(searchText(QStringLiteral("ԵՐԵՎԱՆ")), searchText(QStringLiteral("Երևան")));
+        for (const char* word : {"Cascade", "کاسکاد", "Կասկադ"})
+            QCOMPARE(soundOf(searchText(QString::fromUtf8(word))), QStringLiteral("kskt"));
+        for (const char* word : {"Yerevan", "Երևան"})
+            QCOMPARE(soundOf(searchText(QString::fromUtf8(word))).right(2), QStringLiteral("rn"));
+        QCOMPARE(soundsOf(searchText(QStringLiteral("Mashtots Avenue"))), soundsOf(searchText(QStringLiteral("خیابان ماشتوتس"))));
+        QCOMPARE(soundsOf(searchText(QStringLiteral("Մաշտոցի պողոտա"))), QStringLiteral("mctw"));
+    }
+
+    void findsPlaces()
+    {
+        const auto poi = [](const QString& name, const QString& english, const QString& kind, QPoint at) {
+            return TestTiles::Feature{1, {at}, {{QStringLiteral("name"), name}, {QStringLiteral("name:en"), english}, {QStringLiteral("kind"), kind}}};
+        };
+        const auto street = [](const QString& name, QPoint a, QPoint b) {
+            return TestTiles::Feature{2, {a, b}, {{QStringLiteral("name"), name}, {QStringLiteral("kind"), QStringLiteral("major_road")}}};
+        };
+        const QByteArray tile =
+            TestTiles::layer(QStringLiteral("pois"), {poi(QStringLiteral("Կասկադ Հոսթել"), QStringLiteral("Cascade Hostel"), QStringLiteral("hostel"), {2100, 2100}),
+                                                      poi(QStringLiteral("Կասկադ"), QStringLiteral("Cascade"), QStringLiteral("attraction"), {2048, 2048}),
+                                                      poi(QStringLiteral("Կասկադ"), QStringLiteral("Cascade"), QStringLiteral("cafe"), {1000, 1000}),
+                                                      poi(QStringLiteral("Ծառ"), QStringLiteral("Cascade tree"), QStringLiteral("tree"), {10, 10})}) +
+            TestTiles::layer(QStringLiteral("roads"), {street(QStringLiteral("Abovyan Street"), {0, 0}, {4000, 0}),
+                                                       street(QStringLiteral("Abovyan Street"), {0, 400}, {4000, 400})});
+        const QPointF world = WebMercator::toWorld(40.19, 44.515) * (1 << 15);
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("p.mbtiles"));
+        QVERIFY(TestTiles::writeMbtiles(file, QStringLiteral("44.51,40.18,44.52,40.20"), 15, {{QPoint(static_cast<int>(world.x()), static_cast<int>(world.y())), tile}}));
+
+        const auto finder = PlaceFinder::read(file);
+        QCOMPARE(finder->size(), 4); // no tree, one street
+        const GeoPoint here{40.19, 44.515, 0.0};
+        for (const char* typed : {"cascade", "CASC", "Կասկադ", "کاسکاد"}) {
+            const auto hits = finder->find(QString::fromUtf8(typed), here);
+            QCOMPARE(hits.size(), 3);
+            QCOMPARE(hits[0].category, PlaceFinder::Category::Sight);
+            QVERIFY(std::abs(hits[0].place.position.latitudeDeg - 40.19) < 0.01);
+        }
+        QCOMPARE(finder->find(QStringLiteral("cascade hos"), here).size(), 1);
+        QCOMPARE(finder->find(QStringLiteral("cascade"), here, 2).size(), 2);
+        QCOMPARE(finder->find(QStringLiteral("آبوویان"), here).size(), 1);
+        QVERIFY(finder->find(QStringLiteral("zzz"), here).isEmpty());
+        QVERIFY(finder->find(QStringLiteral(" - "), here).isEmpty());
+        QCOMPARE(PlaceFinder::read(dir.filePath(QStringLiteral("missing.mbtiles")))->size(), 0);
+    }
+
+    void findsPlacesInTheDownloadedMaps_data()
+    {
+        QTest::addColumn<QString>("map");
+        QTest::addColumn<QString>("typed");
+        QTest::addColumn<double>("latitude");
+        QTest::addColumn<double>("longitude");
+        const auto row = [](const char* map, const char* typed, double latitude, double longitude) {
+            QTest::addRow("%s %s", map, typed) << QString::fromUtf8(map) << QString::fromUtf8(typed) << latitude << longitude;
+        };
+        row("yerevan", "کاسکاد", 40.1915, 44.5156);
+        row("yerevan", "cascade", 40.1915, 44.5156);
+        row("yerevan", "Կասկադ", 40.1915, 44.5156);
+        row("yerevan", "میدان جمهوری", 40.1777, 44.5126);
+        row("yerevan", "republic square", 40.1777, 44.5126);
+        row("yerevan", "اپرا", 40.186, 44.515);
+        row("tehran", "برج میلاد", 35.7447, 51.3753);
+        row("tehran", "milad tower", 35.7447, 51.3753);
+        row("tehran", "برج آزادی", 35.6997, 51.3380);
+        row("tehran", "azadi", 35.6997, 51.3380);
+        row("tehran", "میدان ونک", 35.7575, 51.4100);
+        row("tehran", "تجریش", 35.806, 51.43);
+        row("tehran", "پل طبیعت", 35.7545, 51.4205);
+        row("tehran", "ولیعصر", 35.742, 51.41);
+        row("tehran", "valiasr street", 35.742, 51.41);
+        row("tehran", "ولی عصر", 35.742, 51.41);
+    }
+
+    void findsPlacesInTheDownloadedMaps()
+    {
+        QFETCH(QString, map);
+        QFETCH(QString, typed);
+        QFETCH(double, latitude);
+        QFETCH(double, longitude);
+        const QString file = QStringLiteral(TG_SOURCE_DIR "/data/demo-%1/basemap.mbtiles").arg(map);
+        if (!QFile::exists(file))
+            QSKIP("map not downloaded");
+        static QHash<QString, std::shared_ptr<const PlaceFinder>> finders;
+        QElapsedTimer timer;
+        timer.start();
+        if (!finders.contains(map)) {
+            finders.insert(map, PlaceFinder::read(file));
+            qInfo() << finders[map]->size() << "places read in" << timer.restart() << "ms";
+        }
+        const GeoPoint start = map == QLatin1String("tehran") ? GeoPoint{35.7392, 51.3787, 0.0} : GeoPoint{40.1857, 44.5146, 0.0};
+        const auto hits = finders[map]->find(typed, start);
+        const auto ms = timer.elapsed();
+        for (const auto& hit : hits) {
+            const Place* district = finders[map]->districtAt(hit.place.position);
+            qInfo().noquote() << hit.place.name.text(QStringLiteral("fa")) << '|' << hit.place.name.text(QStringLiteral("en")) << static_cast<int>(hit.category)
+                              << hit.place.position.latitudeDeg << hit.place.position.longitudeDeg << (district ? district->name.text(QStringLiteral("fa")) : QString());
+        }
+        qInfo() << "search ms" << ms;
+        QVERIFY(!hits.isEmpty());
+        QVERIFY(std::abs(hits[0].place.position.latitudeDeg - latitude) < 0.012);
+        QVERIFY(std::abs(hits[0].place.position.longitudeDeg - longitude) < 0.012);
+        QVERIFY2(ms < 500, "typing must stay fluid");
     }
 
     void refusesOtherFiles()

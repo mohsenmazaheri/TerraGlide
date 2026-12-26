@@ -5,6 +5,7 @@
 #include "terraglide/data/DataCatalog.h"
 #include "terraglide/sim/FlightController.h"
 #include "terraglide/sim/SimulationState.h"
+#include "terraglide/tiles/PlaceIndex.h"
 
 #include <QWidget>
 
@@ -34,6 +35,10 @@ public:
 
     /// Moves the glider to a "GPS" position. False for invalid coordinates or a place outside the map.
     bool setPosition(const GeoPoint& position);
+    /// Flies to a place of the map: arrives a little before it, looking at it, and marks it in the 3D view.
+    void visit(const Place& place);
+    /// Puts the cursor into the place search on the 2D map.
+    void startSearch();
     /// Back to the start point of the map.
     void restart();
 

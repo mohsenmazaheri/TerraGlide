@@ -40,7 +40,7 @@ case "${1:-}" in
   build) [[ -f build/dev/CMakeCache.txt ]] || cmake --preset dev; cmake --build --preset dev ;;
   test) ctest --preset dev ;;
   run) shift; "build/dev/ParagliderSimulator$EXE_SUFFIX" --data "$ROOT/data" "$@" ;;
-  window-test) QT_FORCE_STDERR_LOGGING=1 "build/dev/tst_window$EXE_SUFFIX" ;; # needs a screen and the maps
+  window-test) shift; QT_FORCE_STDERR_LOGGING=1 "build/dev/tst_window$EXE_SUFFIX" "$@" ;; # needs a screen and the maps
   shell) exec "${SHELL:-bash}" ;;
   cmake|ctest) tool="$1"; shift; "$tool" "$@" ;;
   *) echo "usage: tools/dev.sh configure|build|test|window-test|run [args]|shell|cmake <args>|ctest <args>" >&2; exit 2 ;;

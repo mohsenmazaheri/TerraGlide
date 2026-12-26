@@ -5,9 +5,9 @@
 Fly a paraglider over real 3D maps of Yerevan and Tehran. The maps are stored on your computer, so the simulator
 works without an internet connection. The program speaks English, Armenian and Persian and runs on Windows and Linux.
 
-![Paraglider over Yerevan with Mount Ararat on the horizon, English interface](docs/images/yerevan-en.jpg)
+![Paraglider over Yerevan near the Cascade, English interface](docs/images/yerevan-en.jpg)
 
-![Paraglider over Tehran heading for the Alborz mountains, English interface](docs/images/tehran-en.jpg)
+![Paraglider beside Milad Tower in Tehran, English interface](docs/images/tehran-en.jpg)
 
 ## What it does
 
@@ -16,6 +16,8 @@ works without an internet connection. The program speaks English, Armenian and P
 - Real terrain and satellite images: Mount Ararat stands on the horizon of Yerevan, the Alborz behind Tehran.
 - An on-screen joystick and sliders steer the glider in every direction and make it faster or slower, higher or lower.
 - The paraglider banks in turns, drifts with the wind, holds its height and climbs over roofs in its way.
+- Search the map: type the name of a place, street or shop in English, Armenian or Persian, press Enter and you are
+  flying towards it. A pin marks it on both maps. Sights and main streets come first.
 - Four cameras: behind the wing, the pilot's view, a free orbit and straight down.
 - A city map with streets and districts follows the flight, draws its track and always shows latitude, longitude and
   altitude.
@@ -37,6 +39,7 @@ works without an internet connection. The program speaks English, Armenian and P
 | `Space`, `Home` | pause, back to the start |
 | `F1` to `F4` | camera: behind, pilot, orbit, from above |
 | Drag and wheel on the 3D view | look around, change the distance |
+| Search field on the 2D map, `Ctrl+F` | find a place by name and fly there |
 | Double-click on the 2D map, `Ctrl+G` | go to a place or a GPS position |
 
 ## Build and run
@@ -67,7 +70,7 @@ For Qt Creator, Visual Studio or VS Code run `bash tools/ide-setup.sh` once, ope
 project, choose Build > Reload CMake Presets after running the script, tick only **TerraGlide: Paraglider Simulator**
 on the page that opens and press **Configure Project**.
 
-`bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps in a real window.
+`bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps and searches them in a real window.
 
 ## Use the widget in your own Qt program
 

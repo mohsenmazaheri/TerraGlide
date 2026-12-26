@@ -70,6 +70,7 @@ private:
     QMenu* m_languageMenu = nullptr;
     QMenu* m_helpMenu = nullptr;
     QAction* m_goToAction = nullptr;
+    QAction* m_searchAction = nullptr;
     QAction* m_restartAction = nullptr;
     QAction* m_quitAction = nullptr;
     QAction* m_aboutAction = nullptr;

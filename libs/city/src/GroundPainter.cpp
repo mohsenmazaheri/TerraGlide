@@ -265,8 +265,10 @@ void paintShadows(QPainter& painter, const Placed& placed, double metresPerPixel
     for (const CityBuilding& building : placed.tile->buildings) {
         if (!building.box.intersects(near))
             continue;
+        if (building.fromM >= LongestShadowM)
+            continue;
         const QPointF shift = GroundPainter::ShadowPerMetre * std::min(building.heightM, LongestShadowM);
-        painter.drawPolygon(building.outline);
+        painter.drawPolygon(building.outline.translated(GroundPainter::ShadowPerMetre * building.fromM));
         painter.drawPolygon(building.outline.translated(shift));
         const qsizetype count = building.outline.size();
         for (qsizetype i = 0; i < count; ++i) {

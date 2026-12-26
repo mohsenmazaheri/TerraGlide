@@ -4,6 +4,7 @@ tg_add_test(tst_geocore SOURCES tst_geocore.cpp DEPENDS TerraGlide::geocore Qt6:
 tg_add_test(tst_sim SOURCES tst_sim.cpp DEPENDS TerraGlide::sim)
 tg_add_test(tst_data SOURCES tst_data.cpp DEPENDS TerraGlide::data)
 tg_add_test(tst_tiles SOURCES tst_tiles.cpp DEPENDS TerraGlide::tiles Qt6::Sql)
+target_compile_definitions(tst_tiles PRIVATE TG_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 tg_add_test(tst_city SOURCES tst_city.cpp DEPENDS TerraGlide::city Qt6::Sql)
 target_compile_definitions(tst_city PRIVATE TG_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 tg_add_test(tst_i18n SOURCES tst_i18n.cpp DEPENDS TerraGlide::i18n Qt6::Gui)

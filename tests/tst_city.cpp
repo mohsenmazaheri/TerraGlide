@@ -183,6 +183,31 @@ private slots:
         QCOMPARE(city->tile(Tile.x(), Tile.y())->buildings.size(), 1);
     }
 
+    void buildsLandmarksFromTheirParts()
+    {
+        const auto part = [](QPoint corner, int size, const char* from, const char* to) {
+            return square(QStringLiteral("building_part"), corner, size,
+                          {{QStringLiteral("min_height"), QLatin1String(from)}, {QStringLiteral("height"), QLatin1String(to)}});
+        };
+        const QByteArray tower = TestTiles::layer(
+            QStringLiteral("buildings"),
+            {square(QStringLiteral("building"), {1000, 1000}, 100, {{QStringLiteral("height"), QStringLiteral("435")}}),
+             square(QStringLiteral("building"), {1600, 1600}, 100, {{QStringLiteral("height"), QStringLiteral("20")}}),
+             part({1000, 1000}, 100, "0", "30"), part({1030, 1030}, 40, "30", "250"), part({950, 950}, 200, "250", "300")});
+        QVERIFY(TestTiles::writeMbtiles(m_dir.filePath(QStringLiteral("tower.mbtiles")), QStringLiteral("44.5,40.1,44.6,40.3"),
+                                        CityTile::Zoom, {{Tile, tower}}));
+        const auto catalog = DataCatalog::fromJson(R"({"version": 1, "name": "T", "bounds": [44.5, 40.1, 44.6, 40.3],
+            "layers": [{"id": "map", "kind": "vectorTiles", "path": "tower.mbtiles"}]})", QDir(m_dir.path()));
+        const City::TilePtr tile = City::load(*catalog)->tile(Tile.x(), Tile.y());
+        QCOMPARE(tile->buildings.size(), 4); // the plain block of the tower is gone, its neighbour is not
+        QCOMPARE(tile->buildings[0].heightM, 20.0);
+        const CityBuilding& shaft = tile->buildings[2];
+        QCOMPARE(shaft.fromM, 30.0);
+        QCOMPARE(shaft.heightM, 250.0);
+        QVERIFY(shaft.bareShaft && !tile->buildings[3].bareShaft);
+        QCOMPARE(shaft.seed, tile->buildings[3].seed);
+    }
+
     void plantsTreesOnlyOnFreeGround()
     {
         const City::TilePtr tile = m_city->tile(Tile.x(), Tile.y());

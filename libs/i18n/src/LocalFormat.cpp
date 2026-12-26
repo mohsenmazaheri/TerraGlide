@@ -32,6 +32,13 @@ QString LocalFormat::altitude(double metres) const
     return tr("%1 m").arg(m_locale.toString(std::lround(metres)));
 }
 
+QString LocalFormat::distance(double metres) const
+{
+    if (metres < 995.0)
+        return tr("%1 m").arg(m_locale.toString(std::round(metres / 10.0) * 10.0, 'f', 0));
+    return tr("%1 km").arg(m_locale.toString(metres / 1000.0, 'f', metres < 9950.0 ? 1 : 0));
+}
+
 QString LocalFormat::speed(double metresPerSecond) const
 {
     //: Speed in kilometres per hour

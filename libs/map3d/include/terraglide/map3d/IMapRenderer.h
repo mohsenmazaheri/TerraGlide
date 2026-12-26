@@ -4,6 +4,7 @@
 
 #include "terraglide/data/DataCatalog.h"
 #include "terraglide/sim/SimulationState.h"
+#include "terraglide/tiles/PlaceIndex.h"
 
 #include <QString>
 
@@ -27,6 +28,8 @@ public:
     virtual void setState(const SimulationState& state) = 0;
     /// Label language for place names: "en", "hy" or "fa".
     virtual void setLabelLanguage(const QString& code) = 0;
+    /// Points out one place, whatever hides it; nullopt = none. A new map has none.
+    virtual void setMarkedPlace(const std::optional<Place>&) {}
     /// Terrain height above the WGS84 ellipsoid, or nullopt when unknown.
     [[nodiscard]] virtual std::optional<double> groundHeight(const GeoPoint& point) const = 0;
     /// Top of the building at a point above the ellipsoid, or nullopt where none is drawn.

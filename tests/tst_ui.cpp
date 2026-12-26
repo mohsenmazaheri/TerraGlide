@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
+#include "terraglide/geocore/Geodesy.h"
 #include "terraglide/i18n/LanguageManager.h"
 #include "terraglide/map2d/IMap2DView.h"
 #include "terraglide/map3d/IMapRenderer.h"
@@ -200,6 +201,28 @@ private slots:
         QCOMPARE(widget.state().position.latitudeDeg, 35.8);
         widget.restart();
         QCOMPARE(widget.state().position.latitudeDeg, 35.7);
+    }
+
+    void visitsAPlace()
+    {
+        MapSimWidget widget;
+        widget.setCatalog(testCatalog());
+        const Place tower{{35.7447, 51.3753, 0.0}, {QStringLiteral("Milad Tower"), {}}, Place::Kind::District, 0};
+        widget.visit(tower);
+        SimulationState state = widget.state();
+        QCOMPARE(state.headingDeg, 30.0); // the flight goes on
+        QVERIFY(state.position.latitudeDeg < tower.position.latitudeDeg && state.position.longitudeDeg < tower.position.longitudeDeg);
+        GeoPoint level = tower.position;
+        level.altitudeM = state.position.altitudeM;
+        const double away = Wgs84::chordDistanceM(state.position, level);
+        QVERIFY2(away > 300.0 && away < 1700.0, qPrintable(QString::number(away)));
+
+        // At the southern edge there is no room before the place: it comes from the other side.
+        const Place edge{{35.565, 51.4, 0.0}, {QStringLiteral("Edge"), {}}, Place::Kind::District, 0};
+        widget.visit(edge);
+        state = widget.state();
+        QCOMPARE(state.headingDeg, 210.0);
+        QVERIFY(state.position.latitudeDeg > edge.position.latitudeDeg);
     }
 
     void speaksThreeLanguages()

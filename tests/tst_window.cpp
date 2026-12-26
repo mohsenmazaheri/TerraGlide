@@ -11,6 +11,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QOpenGLWidget>
 #include <QPushButton>
 #include <QSlider>
@@ -140,6 +142,57 @@ private slots:
 
         window.resize(1000, 700);
         QVERIFY(showsTheMap(view));
+    }
+
+    /// Searching by typing, in every script; the field gives the keyboard back afterwards.
+    void searchesForPlaces()
+    {
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QStringLiteral(TG_SOURCE_DIR "/data"));
+        FlightController& flight = window.mapSim()->controller();
+        QWidget* view = window.mapSim()->mapRenderer()->widget();
+        QVERIFY(window.showMap(QStringLiteral("yerevan")));
+        window.show();
+        flight.start();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        const auto save = [&window](const QString& name) {
+            const QString folder = qEnvironmentVariable("TG_SAVE_SEARCH");
+            return folder.isEmpty() || window.grab().save(folder + QLatin1Char('/') + name);
+        };
+        struct Search
+        {
+            const char* map;
+            Language language;
+            QString typed;
+            GeoPoint place;
+        };
+        for (const Search& search : {Search{"yerevan", Language::English, QStringLiteral("matenadaran"), {40.1920, 44.5211, 0.0}},
+                                     Search{"yerevan", Language::Persian, QStringLiteral("کاسکاد"), {40.1915, 44.5156, 0.0}},
+                                     Search{"tehran", Language::Persian, QStringLiteral("برج آزادی"), {35.6997, 51.3381, 0.0}},
+                                     Search{"tehran", Language::Armenian, QStringLiteral("milad"), {35.7447, 51.3753, 0.0}}}) {
+            if (window.currentMap() != QLatin1String(search.map))
+                QVERIFY(window.showMap(QLatin1String(search.map)));
+            QVERIFY(languages.setLanguage(search.language));
+            window.mapSim()->startSearch();
+            auto* field = window.findChild<QLineEdit*>(QStringLiteral("placeSearch"));
+            QTRY_VERIFY(field->hasFocus());
+            for (const QChar letter : search.typed) // keyClicks() only knows ASCII
+                QTest::sendKeyEvent(QTest::Click, field, Qt::Key_unknown, QString(letter), Qt::NoModifier);
+            auto* list = window.findChild<QListWidget*>(QStringLiteral("placeMatches"));
+            QTRY_VERIFY_WITH_TIMEOUT(list->isVisible() && list->currentRow() == 0, 8000);
+            const QString name = QString::fromLatin1(search.map) + QLatin1Char('-') + LanguageManager::code(search.language);
+            QVERIFY(save(name + QStringLiteral("-list.png")));
+            QTest::keyClick(field, Qt::Key_Return);
+            GeoPoint here = flight.state().position;
+            here.altitudeM = 0.0;
+            QVERIFY(Wgs84::chordDistanceM(here, search.place) < 1800.0);
+            QVERIFY(!field->hasFocus());
+            QVERIFY(showsTheMap(view));
+            if (qEnvironmentVariableIsSet("TG_SAVE_SEARCH"))
+                QTest::qWait(3000);
+            QVERIFY(save(name + QStringLiteral("-there.png")));
+        }
     }
 };
 

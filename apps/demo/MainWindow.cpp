@@ -56,6 +56,8 @@ void MainWindow::createActions()
     m_flightMenu = menuBar()->addMenu(QString());
     m_goToAction = m_flightMenu->addAction(QString(), this, &MainWindow::goToPosition);
     m_goToAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
+    m_searchAction = m_flightMenu->addAction(QString(), m_mapSim, &MapSimWidget::startSearch);
+    m_searchAction->setShortcut(QKeySequence::Find);
     m_restartAction = m_flightMenu->addAction(QString(), m_mapSim, &MapSimWidget::restart);
     m_flightMenu->addSeparator();
     m_quitAction = m_flightMenu->addAction(QString(), qApp, &QApplication::closeAllWindows);
@@ -96,6 +98,7 @@ void MainWindow::createActions()
                            "<tr><td><b>Page Down, S</b></td><td>Descend while held</td></tr>"
                            "<tr><td><b>+ −</b></td><td>Faster and slower</td></tr>"
                            "<tr><td><b>Space</b></td><td>Pause and continue</td></tr>"
+                           "<tr><td><b>Ctrl+F</b></td><td>Search for a place</td></tr>"
                            "<tr><td><b>Home</b></td><td>Back to the start</td></tr>"
                            "<tr><td><b>F1 to F4</b></td><td>Change the camera</td></tr></table>"),
                         QMessageBox::NoButton, this);
@@ -227,6 +230,7 @@ void MainWindow::retranslate()
     setWindowTitle(tr("Paraglider Simulator"));
     m_flightMenu->setTitle(tr("&Flight"));
     m_goToAction->setText(tr("&Go to a GPS position…"));
+    m_searchAction->setText(tr("&Search for a place…"));
     m_restartAction->setText(tr("&Restart"));
     m_quitAction->setText(tr("&Quit"));
     m_viewMenu->setTitle(tr("&Camera"));

@@ -113,10 +113,14 @@ def osm_buildings(data):
             if parts.get(3) != 3:
                 continue
             tags = list(packed(parts.get(2, b"")))
-            height = None
+            height = kind = None
             for key, value in zip(tags[::2], tags[1::2]):
                 if keys[key] == "height":
                     height = number(values[value])
+                elif keys[key] == "kind":
+                    kind = dict(fields(values[value])).get(1)
+            if kind == b"building_part":  # the program reads these from the basemap itself
+                continue
             yield rings_of(parts[4], 1.0 / extent), height
 
 

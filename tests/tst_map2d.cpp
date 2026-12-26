@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "MapViewport.h"
+#include "PlaceSearch.h"
 #include "TestTiles.h"
 #include "TilePainter.h"
 #include "VectorMapView.h"
 #include "terraglide/tiles/WebMercator.h"
 
+#include <QLineEdit>
+#include <QListWidget>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -137,7 +140,7 @@ private slots:
         QCOMPARE(lines[0].second, QStringLiteral("40.20000° N"));
         QCOMPARE(lines[1].second, QStringLiteral("44.52000° E"));
         QCOMPARE(lines[2].second, QStringLiteral("1,500 m"));
-        QTRY_VERIFY_WITH_TIMEOUT(view.grab().toImage().pixelColor(18, 60).lightness() > 235, 2000); // the box itself
+        QTRY_VERIFY_WITH_TIMEOUT(view.grab().toImage().pixelColor(18, 104).lightness() > 235, 2000); // the box itself
 
         // Dragging looks elsewhere until the centre button is clicked.
         QTest::mousePress(&view, Qt::LeftButton, {}, {200, 150});
@@ -148,7 +151,7 @@ private slots:
         state.position.latitudeDeg += 0.001;
         view.setState(state);
         QVERIFY(near(view.viewport().center(), looked));
-        QTest::mouseClick(&view, Qt::LeftButton, {}, {view.width() - 28, 28});
+        QTest::mouseClick(&view, Qt::LeftButton, {}, {view.width() - 28, 72});
         QVERIFY(view.isFollowing());
         QVERIFY(near(view.viewport().center(), state.position));
 
@@ -157,6 +160,81 @@ private slots:
         QTest::mouseDClick(&view, Qt::LeftButton, {}, {300, 80});
         QVERIFY(target);
         QVERIFY(target->longitudeDeg > state.position.longitudeDeg && target->latitudeDeg > state.position.latitudeDeg);
+    }
+
+    void searchesForPlaces()
+    {
+        QTemporaryDir dir;
+        const QPointF world = WebMercator::toWorld(Center.latitudeDeg, Center.longitudeDeg) * (1 << 13);
+        const QPoint at(static_cast<int>(world.x()), static_cast<int>(world.y()));
+        const auto sight = [](const QString& name, QPoint where) {
+            return TestTiles::Feature{1, {where}, {{QStringLiteral("name"), name}, {QStringLiteral("kind"), QStringLiteral("attraction")}}};
+        };
+        const QByteArray tile = TestTiles::layer(QStringLiteral("pois"), {sight(QStringLiteral("Old Tower"), {1000, 1000}), sight(QStringLiteral("Old Town Hall"), {3000, 3000})});
+        QVERIFY(TestTiles::writeMbtiles(dir.filePath(QStringLiteral("m.mbtiles")), QStringLiteral("44.4,40.1,44.6,40.3"), 13, {{at, tile}}));
+        const auto catalog = DataCatalog::fromJson(R"({"version":1,"name":"M","bounds":[44.4,40.1,44.6,40.3],
+            "home":{"lat":40.18,"lon":44.51},"layers":[{"id":"b","kind":"vectorTiles","path":"m.mbtiles"}]})", QDir(dir.path()));
+        QVERIFY(catalog);
+
+        VectorMapView view;
+        view.resize(400, 300);
+        QList<std::optional<Place>> visits;
+        view.setPlaceHandler([&visits](const std::optional<Place>& place) { visits.append(place); });
+        view.loadCatalog(*catalog);
+        view.show();
+        view.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&view));
+        QLineEdit* field = view.search()->field();
+        QListWidget* list = view.search()->list();
+        QVERIFY(!field->hasFocus()); // the arrow keys belong to the glider
+
+        view.startSearch();
+        QTRY_VERIFY(field->hasFocus());
+        QTest::keyClicks(field, QStringLiteral("old"));
+        QTRY_COMPARE_WITH_TIMEOUT(view.search()->matches().size(), 2, 5000); // also when the names come later
+        QVERIFY(list->isVisible());
+        QCOMPARE(list->currentRow(), 0);
+        QTest::keyClick(field, Qt::Key_Down);
+        QCOMPARE(list->currentRow(), 1);
+        QTest::keyClick(field, Qt::Key_Down);
+        QCOMPARE(list->currentRow(), 0); // around
+        const QString first = view.search()->matches()[0].place.name.local;
+        QTest::keyClick(field, Qt::Key_Return);
+        QCOMPARE(visits.size(), 1);
+        QCOMPARE(visits[0]->name.local, first);
+        QCOMPARE(view.markedPlace()->name.local, first);
+        QCOMPARE(field->text(), first);
+        QVERIFY(!list->isVisible());
+        QVERIFY(view.hasFocus());
+
+        // Enter right after the last letter, before the list appears.
+        view.startSearch();
+        QTest::keyClicks(field, QStringLiteral("town"));
+        QTest::keyClick(field, Qt::Key_Return);
+        QCOMPARE(visits.size(), 2);
+        QCOMPARE(visits[1]->name.local, QStringLiteral("Old Town Hall"));
+
+        // A click chooses too; nothing found and Esc leave everything as it was.
+        view.startSearch();
+        QTest::keyClicks(field, QStringLiteral("tower"));
+        QTRY_COMPARE(view.search()->matches().size(), 1);
+        QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(list->item(0)).center());
+        QCOMPARE(visits.size(), 3);
+        QCOMPARE(field->text(), QStringLiteral("Old Tower"));
+        view.startSearch();
+        QTest::keyClicks(field, QStringLiteral("atlantis"));
+        QTRY_COMPARE(list->count(), 1);
+        QTest::keyClick(field, Qt::Key_Return);
+        QTest::keyClick(field, Qt::Key_Escape);
+        QCOMPARE(visits.size(), 3);
+        QCOMPARE(field->text(), QStringLiteral("Old Tower"));
+        QVERIFY(view.hasFocus());
+
+        field->clear();
+        QCOMPARE(visits.size(), 4);
+        QVERIFY(!visits[3] && !view.markedPlace());
+        view.loadCatalog(*catalog);
+        QCOMPARE(visits.size(), 4); // the simulator loads the new map itself
     }
 
     void saysWhenTheMapIsMissing()
