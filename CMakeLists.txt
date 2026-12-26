@@ -85,6 +85,10 @@ qt_add_translations(tg_i18n
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -no-obsolete -locations none)
 
+if(WIN32)
+    add_subdirectory(packaging)
+endif()
+
 if(TG_BUILD_TESTS)
     add_subdirectory(tests)
 endif()

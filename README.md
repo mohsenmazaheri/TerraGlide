@@ -44,9 +44,16 @@ works without an internet connection. The program speaks English, Armenian and P
 | Search field on the 2D map, `Ctrl+F` | find a place by name and fly there |
 | Double-click on the 2D map, `Ctrl+G` | go to a place or a GPS position |
 
+## Download
+
+Windows 10 or 11 (64-bit): get the zip file from the [latest release](https://github.com/mohsenmazaheri/TerraGlide/releases/latest), extract it and start
+`ParagliderSimulator.exe`. Both maps are inside; nothing is installed and no internet is needed. You need a graphics
+card with OpenGL 4. The program is not signed, so Windows may show a warning at the first start: choose
+**More info > Run anyway**. On Linux, build it from source.
+
 ## Build and run
 
-There is no download yet; you build the program from source. You need Git, a conda tool such as
+You need Git, a conda tool such as
 [micromamba](https://mamba.readthedocs.io), a graphics card with OpenGL 4 and, on Windows, Visual Studio 2022 with C++.
 Use Git Bash for the commands on Windows.
 
@@ -64,8 +71,9 @@ bash tools/dev.sh build
 bash tools/dev.sh run --map yerevan --lang en      # maps: yerevan, tehran; languages: en, hy, fa
 ```
 
-On Windows, `bash tools/package.sh` puts everything into `dist/ParagliderSimulator/` (about 260 MB). Start
-`ParagliderSimulator.exe` there with a double-click; the folder also runs on other computers.
+On Windows, `bash tools/package.sh` puts everything into `dist/ParagliderSimulator/` (about 250 MB). Start
+`ParagliderSimulator.exe` there with a double-click; the folder also runs on other computers. With `--zip` it also
+makes the zip file for a release.
 
 For Qt Creator, Visual Studio or VS Code run `bash tools/ide-setup.sh` once, open the folder and choose the preset
 **Paraglider Simulator**. A plain Qt kit has no osgEarth and cannot build the 3D view. If Qt Creator already knows the
@@ -92,6 +100,7 @@ How it is built and why: [docs/DESIGN.md](docs/DESIGN.md) (in Persian).
 
 ## License and sources
 
-Copyright © 2026 Mohsen Mazaheri. All rights reserved; the code is public to read, not to reuse ([LICENSE](LICENSE)).
+Copyright © 2026 Mohsen Mazaheri. All rights reserved; the code is public to read, not to reuse. The released program is free for
+personal, non-commercial use ([LICENSE](LICENSE)).
 Map data © OpenStreetMap contributors, Protomaps, Microsoft Building Footprints; contains modified Copernicus
 Sentinel data 2026; elevation from Copernicus DEM and SRTM. All components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

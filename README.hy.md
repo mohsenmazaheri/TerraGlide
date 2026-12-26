@@ -45,9 +45,16 @@ Windows-ում և Linux-ում։
 | Որոնման դաշտ 2D քարտեզին, `Ctrl+F` | գտնել վայրն անունով և թռչել այնտեղ |
 | Կրկնակի սեղմում 2D քարտեզին, `Ctrl+G` | գնալ ընտրված վայր կամ GPS դիրք |
 
+## Ներբեռնում
+
+Windows 10 կամ 11 (64-բիթ)․ վերցրեք zip ֆայլը [վերջին թողարկումից](https://github.com/mohsenmazaheri/TerraGlide/releases/latest), բացեք այն և
+գործարկեք `ParagliderSimulator.exe`-ն։ Երկու քարտեզներն էլ ներսում են, տեղադրում և ինտերնետ պետք չեն։ Տեսաքարտը պետք է
+աջակցի OpenGL 4։ Ծրագիրը թվային ստորագրություն չունի, ուստի Windows-ը առաջին անգամ կարող է զգուշացնել․ սեղմեք
+**More info**, ապա **Run anyway**։ Linux-ում կառուցեք ծրագիրը սկզբնական կոդից։
+
 ## Կառուցում և գործարկում
 
-Տեղադրման ֆայլ դեռ չկա, ծրագիրը կառուցվում է սկզբնական կոդից։ Անհրաժեշտ են Git, conda գործիք (օրինակ՝
+Անհրաժեշտ են Git, conda գործիք (օրինակ՝
 [micromamba](https://mamba.readthedocs.io)), OpenGL 4 աջակցող տեսաքարտ, իսկ Windows-ում՝ նաև Visual Studio 2022 (C++)։
 Windows-ում հրամանները գործարկեք Git Bash-ով։
 
@@ -75,6 +82,6 @@ Build > Reload CMake Presets, բացված էջում նշեք միայն **Terr
 
 ## Իրավունքներ և աղբյուրներ
 
-© 2026 Mohsen Mazaheri։ Բոլոր իրավունքները պաշտպանված են. կոդը հրապարակված է կարդալու, ոչ թե վերաօգտագործելու համար
-([LICENSE](LICENSE))։ Քարտեզի տվյալներ՝ © OpenStreetMap contributors, Protomaps, Microsoft Building Footprints, Copernicus Sentinel 2026,
+© 2026 Mohsen Mazaheri։ Բոլոր իրավունքները պաշտպանված են. կոդը հրապարակված է կարդալու, ոչ թե վերաօգտագործելու համար։
+Պատրաստի ծրագիրն անվճար է անձնական, ոչ առևտրային օգտագործման համար ([LICENSE](LICENSE))։ Քարտեզի տվյալներ՝ © OpenStreetMap contributors, Protomaps, Microsoft Building Footprints, Copernicus Sentinel 2026,
 Copernicus DEM, SRTM։ Ամբողջական ցանկը՝ [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)։
