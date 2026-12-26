@@ -1,7 +1,11 @@
 # Third-party notices
 
 Paraglider Simulator is proprietary (see [LICENSE](LICENSE)). It uses the software, fonts and data below under
-their own licenses. LGPL libraries are linked dynamically.
+their own licenses. LGPL libraries are linked dynamically and can be replaced.
+
+The Windows package holds all license texts in `licenses/`, one folder per library, and `licenses/PACKAGES.txt` with
+the exact versions. The libraries are unmodified conda-forge builds; each conda-forge recipe names the source code.
+The package has no SpatiaLite: an empty `spatialite.dll` takes its place because the original contains GPL code.
 
 ## Software
 
@@ -13,6 +17,8 @@ their own licenses. LGPL libraries are linked dynamically.
 | GDAL, PROJ | MIT | reading maps and elevation |
 | zlib | zlib license | unpacking vector tiles |
 | CURL, SQLite, GEOS, spdlog | curl license, public domain, LGPL-2.1, MIT | needed by osgEarth |
+| more libraries that GDAL and Qt need | MIT, BSD, Apache-2.0, LGPL and similar; listed in `PACKAGES.txt` | Windows package |
+| Microsoft Visual C++ runtime | Microsoft redistributable | Windows package |
 | pmtiles (Python) | BSD-3-Clause | data tools only, not shipped |
 
 ## Fonts (in `resources/fonts/`, embedded in the program)
@@ -22,9 +28,10 @@ their own licenses. LGPL libraries are linked dynamically.
 | Vazirmatn 33.003 | SIL Open Font License 1.1 ([text](resources/fonts/OFL-Vazirmatn.txt)) |
 | Noto Sans Armenian | SIL Open Font License 1.1 ([text](resources/fonts/OFL-NotoSansArmenian.txt)) |
 
-## Map data (not in this repository; built by `tools/fetch-demo-data.sh`)
+## Map data (not in this repository, but in the Windows package; built by `tools/fetch-demo-data.sh`)
 
-The program shows these notices under Help > About.
+The program shows these notices under Help > About. The map files made from OpenStreetMap, Protomaps and Microsoft data
+are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 | Data | Terms | Attribution |
 |---|---|---|

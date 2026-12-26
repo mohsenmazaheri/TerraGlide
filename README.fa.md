@@ -45,9 +45,16 @@
 | کادر جستجوی نقشه دوبعدی، یا <code>Ctrl+F</code> | پیدا کردن مکان با نام و پرواز به آنجا |
 | دابل‌کلیک روی نقشه دوبعدی، یا <code>Ctrl+G</code> | رفتن به یک نقطه یا موقعیت GPS |
 
+## دانلود
+
+ویندوز ۱۰ یا ۱۱ (۶۴ بیتی): فایل zip را از [آخرین نسخه](https://github.com/mohsenmazaheri/TerraGlide/releases/latest) بگیرید، باز کنید و
+<code>ParagliderSimulator.exe</code> را اجرا کنید. هر دو نقشه داخل آن است؛ چیزی نصب نمی‌شود و اینترنت لازم نیست. کارت گرافیک
+باید OpenGL 4 داشته باشد. برنامه امضای دیجیتال ندارد و شاید ویندوز بار اول هشدار بدهد: **More info** و سپس
+**Run anyway** را بزنید. در لینوکس برنامه را از سورس بسازید.
+
 ## ساخت و اجرا
 
-هنوز فایل نصبی وجود ندارد و برنامه از سورس ساخته می‌شود. به این‌ها نیاز دارید: Git، یک ابزار conda مثل
+به این‌ها نیاز دارید: Git، یک ابزار conda مثل
 [micromamba](https://mamba.readthedocs.io)، کارت گرافیک با OpenGL 4 و در ویندوز Visual Studio 2022 با ++C.
 در ویندوز دستورها را در Git Bash اجرا کنید.
 
@@ -79,7 +86,7 @@ bash tools/dev.sh run --map tehran --lang fa
 
 ## مالکیت و منابع
 
-© ۲۰۲۶ Mohsen Mazaheri. همه حقوق محفوظ است؛ کد برای خواندن منتشر شده، نه برای استفاده دوباره ([LICENSE](LICENSE)).
+© ۲۰۲۶ Mohsen Mazaheri. همه حقوق محفوظ است؛ کد برای خواندن منتشر شده، نه برای استفاده دوباره. نسخه آماده برای کار شخصی و غیرتجاری رایگان است ([LICENSE](LICENSE)).
 داده نقشه: © OpenStreetMap contributors، Protomaps و Microsoft Building Footprints، تصاویر Copernicus Sentinel 2026، ارتفاع از Copernicus DEM و SRTM.
 فهرست کامل: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). توضیح طراحی: [docs/DESIGN.md](docs/DESIGN.md).
 
