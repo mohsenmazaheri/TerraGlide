@@ -15,6 +15,9 @@ target_compile_definitions(tg_demo_shell PUBLIC TG_VERSION="${PROJECT_VERSION}")
 tg_set_warnings(tg_demo_shell)
 
 qt_add_executable(terraglide_demo main.cpp)
+if(WIN32)
+    target_sources(terraglide_demo PRIVATE app.rc)
+endif()
 set_target_properties(terraglide_demo PROPERTIES
     OUTPUT_NAME ParagliderSimulator
     WIN32_EXECUTABLE ON
@@ -22,9 +25,13 @@ set_target_properties(terraglide_demo PROPERTIES
 target_link_libraries(terraglide_demo PRIVATE tg_demo_shell)
 tg_set_warnings(terraglide_demo)
 
-qt_add_resources(tg_demo_shell demo_catalogs
+qt_add_resources(tg_demo_shell demo_resources
     PREFIX /
     BASE ${PROJECT_SOURCE_DIR}/resources
     FILES
+        ${PROJECT_SOURCE_DIR}/resources/icons/app-16.png
+        ${PROJECT_SOURCE_DIR}/resources/icons/app-32.png
+        ${PROJECT_SOURCE_DIR}/resources/icons/app-48.png
+        ${PROJECT_SOURCE_DIR}/resources/icons/app-256.png
         ${PROJECT_SOURCE_DIR}/resources/catalogs/tehran.json
         ${PROJECT_SOURCE_DIR}/resources/catalogs/yerevan.json)

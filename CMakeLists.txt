@@ -6,6 +6,9 @@ project(TerraGlide
     VERSION 0.2.0
     DESCRIPTION "Paraglider Simulator: fly over offline 3D maps of Yerevan and Tehran"
     LANGUAGES CXX)
+if(WIN32)
+    enable_language(RC) # the program icon
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

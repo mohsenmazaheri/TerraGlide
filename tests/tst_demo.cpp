@@ -95,6 +95,7 @@ private slots:
         window.loadMaps(QDir::tempPath());
         const auto* maps = window.findChild<QComboBox*>();
         QCOMPARE(window.windowTitle(), QStringLiteral("Paraglider Simulator"));
+        QCOMPARE(window.windowIcon().availableSizes().size(), 4);
         QVERIFY(languages.setLanguage(Language::Armenian));
         QCoreApplication::processEvents();
         QCOMPARE(window.windowTitle(), QStringLiteral("Պարապլանի սիմուլյատոր"));

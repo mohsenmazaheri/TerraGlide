@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QEvent>
+#include <QIcon>
 #include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -33,6 +34,11 @@ MainWindow::MainWindow(LanguageManager& languages, QWidget* parent) : QMainWindo
     setCentralWidget(m_mapSim);
     connect(m_controls, &FlightControlPanel::restartRequested, m_mapSim, &MapSimWidget::restart);
     new KeyboardPilot(this, m_mapSim->controller(), *m_controls);
+
+    QIcon icon;
+    for (const int size : {16, 32, 48, 256})
+        icon.addFile(QStringLiteral(":/icons/app-%1.png").arg(size));
+    setWindowIcon(icon);
 
     createActions();
     createToolBar();
@@ -203,6 +209,7 @@ void MainWindow::showAbout()
         escaped.append(source.toHtmlEscaped());
     text += QStringLiteral("<p><b>%1</b><br>%2</p>").arg(tr("Map data"), escaped.join(QStringLiteral("<br>")));
     QMessageBox box(QMessageBox::NoIcon, tr("About Paraglider Simulator"), text, QMessageBox::NoButton, this);
+    box.setIconPixmap(windowIcon().pixmap(72, 72));
     box.addButton(tr("Close"), QMessageBox::AcceptRole);
     box.exec();
 }
