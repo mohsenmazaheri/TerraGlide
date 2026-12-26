@@ -51,7 +51,8 @@ else
   NINJA="$PREFIX/bin/ninja"; CMAKE="$PREFIX/bin/cmake"
 fi
 
-cat > "$ROOT/CMakeUserPresets.json" <<EOF
+PRESETS="$ROOT/CMakeUserPresets.json"
+cat > "$PRESETS.new" <<EOF
 {
   "version": 6,
   "configurePresets": [
@@ -82,5 +83,13 @@ cat > "$ROOT/CMakeUserPresets.json" <<EOF
   ]
 }
 EOF
-echo "wrote $ROOT/CMakeUserPresets.json; choose the preset \"Paraglider Simulator\" in the IDE"
-echo "Qt Creator with the project already open: Build > Reload CMake Presets"
+# Qt Creator offers to reload (and then to configure again) whenever the file is written, even unchanged.
+if cmp -s "$PRESETS.new" "$PRESETS"; then
+  rm "$PRESETS.new"
+  echo "$PRESETS is up to date"
+  exit 0
+fi
+mv "$PRESETS.new" "$PRESETS"
+echo "wrote $PRESETS; choose the preset \"Paraglider Simulator\" in the IDE"
+echo "Qt Creator with the project already open: Build > Reload CMake Presets, then on the page Configure Project"
+echo "tick only \"TerraGlide: Paraglider Simulator\" and press Configure Project"
