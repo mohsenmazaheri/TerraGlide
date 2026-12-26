@@ -33,6 +33,13 @@ qsizetype colorsIn(QWidget* view)
     return colors.size();
 }
 
+/// Waits for the map. Single frames can be rich or empty while it loads and the camera moves, so ten in a row count.
+bool showsTheMap(QWidget* view)
+{
+    int inARow = 0;
+    return QTest::qWaitFor([&] { return (inARow = colorsIn(view) > 250 ? inARow + 1 : 0) >= 10; }, 15000);
+}
+
 } // namespace
 
 /// The whole program on a real screen with OpenGL and the downloaded maps. Skipped by CTest and CI (no
@@ -70,7 +77,7 @@ private slots:
                 flight.setCameraMode(mode);
                 QTest::qWait(150);
             }
-            QTRY_VERIFY2_WITH_TIMEOUT(colorsIn(view) > 250, map, 15000);
+            QVERIFY2(showsTheMap(view), map);
             const QImage frame = qobject_cast<QOpenGLWidget*>(view)->grabFramebuffer();
             int seeThrough = 0;
             for (int y = 0; y < frame.height(); y += 3) {
@@ -132,8 +139,7 @@ private slots:
             QVERIFY(window.grab().save(file));
 
         window.resize(1000, 700);
-        QTest::qWait(300);
-        QVERIFY(colorsIn(view) > 250);
+        QVERIFY(showsTheMap(view));
     }
 };
 
