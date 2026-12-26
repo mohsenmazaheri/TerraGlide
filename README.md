@@ -59,7 +59,9 @@ On Windows, `bash tools/package.sh` puts everything into `dist/ParagliderSimulat
 `ParagliderSimulator.exe` there with a double-click; the folder also runs on other computers.
 
 For Qt Creator, Visual Studio or VS Code run `bash tools/ide-setup.sh` once, open the folder and choose the preset
-**Paraglider Simulator**. A plain Qt kit has no osgEarth and cannot build the 3D view.
+**Paraglider Simulator**. A plain Qt kit has no osgEarth and cannot build the 3D view. If Qt Creator already knows the
+project, choose Build > Reload CMake Presets after running the script, tick only **TerraGlide: Paraglider Simulator**
+on the page that opens and press **Configure Project**.
 
 `bash tools/dev.sh test` runs the tests. `bash tools/dev.sh window-test` flies through both maps in a real window.
 

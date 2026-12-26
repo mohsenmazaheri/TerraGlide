@@ -65,6 +65,8 @@ bash tools/dev.sh run --map tehran --lang fa
 
 برای Qt Creator، Visual Studio یا VS Code یک بار <code>bash tools/ide-setup.sh</code> را اجرا کنید، پوشه پروژه را باز کنید و
 پیکربندی **Paraglider Simulator** را انتخاب کنید. کیت معمولی Qt موتور osgEarth را ندارد و نمای سه‌بعدی را نمی‌سازد.
+اگر پروژه را قبلاً در Qt Creator باز کرده‌اید، بعد از این دستور گزینه Build > Reload CMake Presets را بزنید،
+در صفحه‌ای که باز می‌شود فقط **TerraGlide: Paraglider Simulator** را تیک بزنید و دکمه **Configure Project** را بزنید.
 
 ## مالکیت و منابع
 
