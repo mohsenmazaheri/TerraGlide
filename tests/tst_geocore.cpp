@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "terraglide/geocore/Angles.h"
+#include "terraglide/geocore/GeoBounds.h"
 #include "terraglide/geocore/Geodesy.h"
 #include "terraglide/geocore/LocalFrame.h"
 
@@ -103,6 +104,19 @@ private slots:
         QVERIFY(Azadi.isValid());
         QVERIFY(!GeoPoint({91.0, 0.0, 0.0}).isValid());
         QVERIFY(!GeoPoint({0.0, -181.0, 0.0}).isValid());
+    }
+
+    void boundsClampAndShrink()
+    {
+        const GeoBounds bounds{51.0, 35.0, 52.0, 36.0};
+        QVERIFY(bounds.isValid());
+        QVERIFY(!GeoBounds({52.0, 35.0, 51.0, 36.0}).isValid());
+        QVERIFY(bounds.contains(bounds.center()));
+        const GeoPoint outside{36.4, 50.0, 700.0};
+        QVERIFY(!bounds.contains(outside));
+        QCOMPARE(bounds.clamped(outside), GeoPoint({36.0, 51.0, 700.0}));
+        const GeoBounds inner = bounds.shrunk(0.1);
+        QVERIFY(std::abs(inner.west - 51.1) < 1e-9 && std::abs(inner.north - 35.9) < 1e-9);
     }
 
     void mapsOriginToZeroInLocalFrame()

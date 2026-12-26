@@ -1,12 +1,16 @@
 // Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "DemoOptions.h"
+#include "GoToDialog.h"
 #include "MainWindow.h"
 
 #include "terraglide/ui/MapSimWidget.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
+#include <QDoubleSpinBox>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -21,20 +25,29 @@ private slots:
     void parsesOptions()
     {
         const DemoOptions options = DemoOptions::parse(
-            {QStringLiteral("demo"), QStringLiteral("--catalog"), QStringLiteral("c.json"), QStringLiteral("--data"),
-             QStringLiteral("/maps"), QStringLiteral("--lang"), QStringLiteral("fa"), QStringLiteral("--unknown")},
+            QStringLiteral("demo --map yerevan --data /maps --lang hy --camera pilot --stick 0.5,-0.25 "
+                           "--screenshot shot.png --screenshot-delay 30 --unknown")
+                .split(QLatin1Char(' ')),
             QDir::currentPath());
-        QCOMPARE(options.catalogFile, QStringLiteral("c.json"));
+        QCOMPARE(options.map, QStringLiteral("yerevan"));
         QCOMPARE(options.dataRoot, QStringLiteral("/maps"));
-        QCOMPARE(options.language, QStringLiteral("fa"));
+        QCOMPARE(options.language, QStringLiteral("hy"));
+        QCOMPARE(options.camera, std::optional(CameraMode::Pilot));
+        QCOMPARE(options.stick, QPointF(0.5, -0.25));
+        QCOMPARE(options.screenshotFile, QStringLiteral("shot.png"));
+        QCOMPARE(options.screenshotDelaySeconds, 30);
     }
 
-    void usesDefaults()
+    void ignoresBadOptions()
     {
-        const DemoOptions options = DemoOptions::parse({QStringLiteral("demo")}, QDir::currentPath());
-        QCOMPARE(options.catalogFile, QStringLiteral(":/catalogs/demo-tehran.json"));
+        const DemoOptions options = DemoOptions::parse(
+            QStringLiteral("demo --camera sideways --stick much --screenshot-delay soon").split(QLatin1Char(' ')),
+            QDir::currentPath());
+        QVERIFY(!options.camera);
+        QVERIFY(options.stick.isNull());
+        QCOMPARE(options.screenshotDelaySeconds, 15);
+        QVERIFY(options.map.isEmpty() && options.language.isEmpty());
         QVERIFY(!options.dataRoot.isEmpty());
-        QVERIFY(options.language.isEmpty());
     }
 
     void findsTheDataRoot()
@@ -43,43 +56,58 @@ private slots:
         QVERIFY(QDir(appDir.path()).mkdir(QStringLiteral("data")));
         qputenv("TG_DATA_DIR", QByteArray());
         QCOMPARE(DemoOptions::defaultDataRoot(appDir.path()), QDir::cleanPath(appDir.filePath(QStringLiteral("data"))));
-
         QTemporaryDir envDir;
         qputenv("TG_DATA_DIR", envDir.path().toUtf8());
         QCOMPARE(DemoOptions::defaultDataRoot(appDir.path()), QDir::cleanPath(envDir.path()));
         qunsetenv("TG_DATA_DIR");
     }
 
-    void opensTheDemoCatalog()
+    void offersBothMaps()
     {
         LanguageManager languages;
         MainWindow window(languages);
         QTemporaryDir emptyRoot;
-        QVERIFY(window.openCatalog(QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/demo-tehran.json"), emptyRoot.path()));
-        QCOMPARE(window.mapSim()->catalog()->name(), QStringLiteral("Tehran demo"));
-        QVERIFY(window.statusText().contains(QStringLiteral("not found"))); // no data files in the temp dir
+        window.loadMaps(emptyRoot.path());
+        QCOMPARE(window.mapIds(), QStringList({QStringLiteral("yerevan"), QStringLiteral("tehran")}));
+        QSignalSpy spy(&window, &MainWindow::mapChanged);
+        QVERIFY(window.showMap(QStringLiteral("tehran")));
+        QCOMPARE(window.currentMap(), QStringLiteral("tehran"));
+        QVERIFY(window.mapSim()->catalog()->bounds().contains(window.mapSim()->state().position));
+        QVERIFY(window.statusText().contains(QStringLiteral("not found"))); // no map files in the empty folder
+        QVERIFY(window.showMap(QStringLiteral("yerevan")));
+        QVERIFY(window.mapSim()->state().position.latitudeDeg > 39.0);
+        QVERIFY(!window.showMap(QStringLiteral("atlantis")));
+        QCOMPARE(spy.count(), 2);
     }
 
-    void reportsABrokenCatalog()
+    void translatesTheWindow()
     {
         LanguageManager languages;
         MainWindow window(languages);
-        QVERIFY(!window.openCatalog(QStringLiteral("missing.json"), QDir::currentPath()));
-        QVERIFY(window.statusText().contains(QStringLiteral("Cannot load")));
-    }
-
-    void retranslatesTheWindow()
-    {
-        LanguageManager languages;
-        MainWindow window(languages);
-        QCOMPARE(window.windowTitle(), QStringLiteral("TerraGlide Demo"));
+        window.loadMaps(QDir::tempPath());
+        const auto* maps = window.findChild<QComboBox*>();
+        QCOMPARE(window.windowTitle(), QStringLiteral("Paraglider Simulator"));
+        QVERIFY(languages.setLanguage(Language::Armenian));
+        QCoreApplication::processEvents();
+        QCOMPARE(window.windowTitle(), QStringLiteral("Պարապլանի սիմուլյատոր"));
+        QCOMPARE(maps->itemText(0), QStringLiteral("Երևան"));
         QVERIFY(languages.setLanguage(Language::Persian));
         QCoreApplication::processEvents();
-        QCOMPARE(window.windowTitle(), QStringLiteral("دموی TerraGlide"));
+        QCOMPARE(window.windowTitle(), QStringLiteral("شبیه‌ساز پاراگلایدر"));
+        QCOMPARE(maps->itemText(0), QStringLiteral("ایروان"));
         QCOMPARE(window.layoutDirection(), Qt::RightToLeft);
         QVERIFY(languages.setLanguage(Language::English));
         QCoreApplication::processEvents();
-        QCOMPARE(window.windowTitle(), QStringLiteral("TerraGlide Demo"));
+        QCOMPARE(maps->itemText(1), QStringLiteral("Tehran"));
+    }
+
+    void asksForAPositionInsideTheMap()
+    {
+        const GeoBounds bounds{44.28, 40.02, 44.76, 40.36};
+        GoToDialog dialog(bounds, {40.2, 44.5, 1800.0});
+        QCOMPARE(dialog.position(), GeoPoint({40.2, 44.5, 1800.0}));
+        dialog.findChildren<QDoubleSpinBox*>().constFirst()->setValue(80.0);
+        QVERIFY(bounds.contains(dialog.position())); // cannot leave the map
     }
 };
 

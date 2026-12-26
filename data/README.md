@@ -1,45 +1,35 @@
-# داده‌های آفلاین — دمو تهران
+# Offline map data
 
-این پوشه در git نیست (`.gitignore`). برای ساخت دوباره:
-`TG_ENV=<conda env> bash tools/fetch-demo-tehran.sh`
+The map files are not in git. Build them once (roughly 100 to 150 MB of downloads per city, about five minutes):
 
-**محدوده دمو:** طول 51.15 تا 51.65، عرض 35.55 تا 35.95 (EPSG:4326)، حدود 45×44 km: شهر تهران و دامنه البرز.
+```bash
+micromamba create -p ../tools/envs/terraglide-tools -c conda-forge python=3.12 gdal pmtiles
+TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh            # both cities
+TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh yerevan    # only one
+```
 
-## `demo-tehran/` — داده آماده برای برنامه
+After that the simulator needs no internet connection. Each city folder (`demo-yerevan/`, `demo-tehran/`) holds:
 
-| فایل | حجم | محتوا | استفاده |
+| File | Contents | Yerevan | Tehran |
 |---|---|---|---|
-| `dem_glo30.tif` | 7.8 MB | ارتفاع Copernicus GLO-30، 1800×1440، Float32، COG (DEFLATE + overview)، EPSG:4326، بازه ~998 تا ~3955 m | ترِین سه‌بعدی |
-| `imagery_s2_20260923.tif` | 11.7 MB | Sentinel-2 L2A رنگ طبیعی (TCI)، 2026-09-23، ابر ~0٪، 10 m، 4539×4455، COG (JPEG q88 + overview)، UTM 39N | تصویر روی ترِین |
-| `osm_tehran.gpkg` | 17.6 MB | لایه `places` (638 نقطه: محله، منطقه، میدان، قله) و `roads` (71,604 خط)، ستون‌های `name`، `name_fa`، `name_en`، `kind` | برچسب و جاده در سه‌بعدی |
-| `basemap_protomaps.mbtiles` | 22.6 MB | Protomaps Basemap v4.15.2 (کاشی برداری MVT، z0–z15، 2967 کاشی)؛ لایه‌ها: boundaries, buildings, earth, landcover, landuse, places, pois, roads, water؛ شامل `name:fa` و `name:en` | نقشه شهری دوبعدی MapLibre |
+| `dem.tif` | elevation of the city area, 30 m | 3.4 MB | 7.8 MB |
+| `dem_context.tif` | elevation of the wider region, 90 m | 5.6 MB | 3.9 MB |
+| `imagery.tif` | Sentinel-2 true colour, 10 m | 8.5 MB | 11.2 MB |
+| `imagery_context.tif` | the same for the wider region, 60 m | 1.7 MB | 1.5 MB |
+| `basemap.mbtiles` | OpenStreetMap vector tiles, zoom 0 to 15 | 17.8 MB | 22.6 MB |
 
-### نکته‌ها
+| | Yerevan | Tehran |
+|---|---|---|
+| Area you can fly in (west, south, east, north) | 44.28, 40.02, 44.76, 40.36 | 51.15, 35.55, 51.65, 35.95 |
+| Wider region (mountains on the horizon) | 44.0, 39.5, 45.0, 40.7 (with Mount Ararat) | 51.0, 35.15, 52.0, 36.0 (Alborz) |
+| Elevation source | SRTM from Terrain Tiles; heights above EGM96 | Copernicus GLO-30; heights above EGM2008 |
+| Satellite scenes | Sentinel-2C, 23 August 2026 | Sentinel-2C, 23 September 2026 |
 
-- **ارتفاع:** مدل سطح (DSM) است و ارتفاع آن نسبت به ژئوئید **EGM2008** است، نه بیضوی WGS84. تبدیل در `geocore`.
-- **تصویر** در UTM 39N (EPSG:32639) مانده تا بدون نمونه‌برداری مجدد باشد؛ osgEarth خودش تبدیل می‌کند.
-- **نام‌ها در OSM ایران:**
-  - ستون `name` تقریباً همیشه فارسی است و `name:fa` به‌ندرت پر شده.
-  - قاعده نمایش فارسی: `name_fa`، وگرنه `name`.
-  - قاعده نمایش انگلیسی: `name_en`، وگرنه `name`.
-  - پوشش انگلیسی: places حدود 61٪، roads حدود 22٪.
-- **محدوده OSM:** فایل BBBike فقط خود شهر را دارد (51.27–51.55 / 35.60–35.81)؛ برچسب‌های سه‌بعدی بیرون از آن نیستند.
-  نقشه دوبعدی Protomaps کل محدوده دمو را دارد.
+Notes:
 
-## `raw/` — فایل‌های دانلودی اصلی
-
-| فایل | منبع | تاریخ | وارسی |
-|---|---|---|---|
-| `copernicus-dem/Copernicus_DSM_COG_10_N35_00_E051_00_DEM.tif` (38.8 MB) | `https://copernicus-dem-30m.s3.amazonaws.com/` | انتشار 2024_1 | — |
-| `osm-bbbike/Tehran.osm.pbf` (13.9 MB) | `https://download.bbbike.org/osm/bbbike/Tehran/` | 2026-11-21 | MD5 با `CHECKSUM.txt` یکسان است |
-
-- تصویر Sentinel-2 و نقشه Protomaps دانلود کامل نشدند؛ فقط بخش محدوده دمو مستقیم از منبع خوانده شد.
-- **منبع تصویر:** `sentinel-cogs` روی AWS / Earth Search، صحنه `S2C_39SWV_20260923_0_L2A`.
-- **منبع نقشه دوبعدی:** `https://build.protomaps.com/20261128.pmtiles`.
-
-## ذکر منبع (Attribution) — باید در صفحه About برنامه بیاید
-
-- **ارتفاع:** © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
-  European Union and ESA; all rights reserved. (Copernicus DEM GLO-30؛ متن نهایی را با فایل مجوز COPDEM تطبیق دهید)
-- **تصویر:** Contains modified Copernicus Sentinel data 2026.
-- **نقشه و نام‌ها:** © OpenStreetMap contributors (ODbL 1.0)؛ Protomaps Basemap (داده ODbL؛ سبک‌ها BSD-3).
+- Copernicus GLO-30 is not published for Armenia on AWS, so Yerevan uses SRTM.
+- Elevation files hold heights above sea level. The simulator converts them to GPS heights (WGS84 ellipsoid)
+  with the geoid named in the catalog.
+- `resources/catalogs/*.json` describe the maps. To add a city, add a catalog there, its files here and its id in
+  `MainWindow::loadMaps`.
+- Sources and licenses: [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

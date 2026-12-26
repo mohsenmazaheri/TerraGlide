@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "name": "Yerevan",
+  "names": {
+    "en": "Yerevan",
+    "hy": "Երևան",
+    "fa": "ایروان"
+  },
+  "bounds": [
+    44.28,
+    40.02,
+    44.76,
+    40.36
+  ],
+  "home": {
+    "lat": 40.2,
+    "lon": 44.519,
+    "alt": 1950,
+    "heading": 199
+  },
+  "layers": [
+    {
+      "id": "dem-context",
+      "kind": "elevation",
+      "path": "demo-yerevan/dem_context.tif",
+      "verticalDatum": "EGM96",
+      "attribution": "Terrain Tiles (Mapzen, hosted on AWS): SRTM data courtesy of the U.S. Geological Survey"
+    },
+    {
+      "id": "dem",
+      "kind": "elevation",
+      "path": "demo-yerevan/dem.tif",
+      "verticalDatum": "EGM96",
+      "attribution": "Terrain Tiles (Mapzen, hosted on AWS): SRTM data courtesy of the U.S. Geological Survey"
+    },
+    {
+      "id": "imagery-context",
+      "kind": "imagery",
+      "path": "demo-yerevan/imagery_context.tif",
+      "attribution": "Contains modified Copernicus Sentinel data 2026"
+    },
+    {
+      "id": "imagery",
+      "kind": "imagery",
+      "path": "demo-yerevan/imagery.tif",
+      "attribution": "Contains modified Copernicus Sentinel data 2026"
+    },
+    {
+      "id": "basemap",
+      "kind": "vectorTiles",
+      "path": "demo-yerevan/basemap.mbtiles",
+      "attribution": "© OpenStreetMap contributors, Protomaps"
+    }
+  ]
+}

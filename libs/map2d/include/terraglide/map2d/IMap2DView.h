@@ -7,12 +7,14 @@
 
 #include <QString>
 
+#include <functional>
+
 class QWidget;
 
 namespace TerraGlide {
 
-/// The 2D city map beside the 3D view. Implementations: placeholder (phase 1), MapLibre Native Qt
-/// (phase 5). Clicks on the map become commands to the simulator (phase 5), never direct camera moves.
+/// The 2D city map beside the 3D view. It follows the glider; a double-click asks the simulator to go
+/// somewhere else, the view itself never moves the glider.
 class IMap2DView
 {
 public:
@@ -23,12 +25,14 @@ public:
 
     virtual void loadCatalog(const DataCatalog& catalog) = 0;
     virtual void setState(const SimulationState& state) = 0;
-    /// Label language for place and road names: "fa" or "en" (falls back to the local name).
+    /// Label language for place and road names: "en", "hy" or "fa".
     virtual void setLabelLanguage(const QString& code) = 0;
     [[nodiscard]] virtual QString labelLanguage() const = 0;
+    /// Called with the place (altitude 0) the user double-clicked.
+    virtual void setGoToHandler(std::function<void(const GeoPoint&)> handler) = 0;
 };
 
-/// Creates the best available 2D view as a child of `parent` (which owns it).
+/// Creates the 2D view as a child of `parent` (which owns it).
 [[nodiscard]] IMap2DView* createMap2DView(QWidget* parent);
 
 } // namespace TerraGlide

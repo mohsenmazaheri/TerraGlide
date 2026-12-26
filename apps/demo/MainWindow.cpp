@@ -2,129 +2,166 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "MainWindow.h"
 
+#include "GoToDialog.h"
+#include "terraglide/ui/FlightControlPanel.h"
+#include "terraglide/ui/KeyboardPilot.h"
 #include "terraglide/ui/MapSimWidget.h"
 
 #include <QActionGroup>
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
-#include <QDoubleSpinBox>
 #include <QEvent>
 #include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QPushButton>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QToolBar>
 
 namespace TerraGlide::Demo {
 
+namespace {
+constexpr int StatusMs = 12000;
+} // namespace
+
 MainWindow::MainWindow(LanguageManager& languages, QWidget* parent) : QMainWindow(parent), m_languages(languages)
 {
     m_mapSim = new MapSimWidget(this);
+    m_controls = new FlightControlPanel(m_mapSim->controller(), m_mapSim);
+    m_mapSim->setSidePanel(m_controls);
     setCentralWidget(m_mapSim);
+    connect(m_controls, &FlightControlPanel::restartRequested, m_mapSim, &MapSimWidget::restart);
+    new KeyboardPilot(this, m_mapSim->controller(), *m_controls);
+
     createActions();
-    createGoToBar();
-    connect(m_mapSim, &MapSimWidget::stateChanged, this, &MainWindow::syncPositionFields);
+    createToolBar();
+    connect(m_mapSim, &MapSimWidget::stateChanged, this, &MainWindow::syncCamera);
     connect(&m_languages, &LanguageManager::languageChanged, this, [this](Language language) {
-        (language == Language::Persian ? m_persianAction : m_englishAction)->setChecked(true);
+        for (QAction* action : m_languageActions->actions())
+            action->setChecked(action->data().toInt() == static_cast<int>(language));
     });
-    resize(1280, 800);
+    resize(1440, 860);
     retranslate();
 }
 
 void MainWindow::createActions()
 {
-    m_fileMenu = menuBar()->addMenu(QString());
-    m_quitAction = m_fileMenu->addAction(QString(), qApp, &QApplication::closeAllWindows);
+    m_flightMenu = menuBar()->addMenu(QString());
+    m_goToAction = m_flightMenu->addAction(QString(), this, &MainWindow::goToPosition);
+    m_goToAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
+    m_restartAction = m_flightMenu->addAction(QString(), m_mapSim, &MapSimWidget::restart);
+    m_flightMenu->addSeparator();
+    m_quitAction = m_flightMenu->addAction(QString(), qApp, &QApplication::closeAllWindows);
     m_quitAction->setShortcut(QKeySequence::Quit);
 
     m_viewMenu = menuBar()->addMenu(QString());
-    m_cameraMenu = m_viewMenu->addMenu(QString());
-    auto* modes = new QActionGroup(this);
-    const auto addMode = [&](CameraMode mode, const QKeySequence& key) {
-        QAction* action = m_cameraMenu->addAction(QString(), this, [this, mode] { m_mapSim->setCameraMode(mode); });
+    m_cameras = new QActionGroup(this);
+    Qt::Key key = Qt::Key_F1;
+    for (const CameraMode mode : {CameraMode::Fly, CameraMode::Pilot, CameraMode::Orbit, CameraMode::TopDown}) {
+        QAction* action = m_viewMenu->addAction(QString(), this, [this, mode] { m_mapSim->controller().setCameraMode(mode); });
         action->setCheckable(true);
-        action->setShortcut(key);
-        modes->addAction(action);
-        return action;
-    };
-    m_flyAction = addMode(CameraMode::Fly, QKeySequence(Qt::Key_F1));
-    m_orbitAction = addMode(CameraMode::Orbit, QKeySequence(Qt::Key_F2));
-    m_topDownAction = addMode(CameraMode::TopDown, QKeySequence(Qt::Key_F3));
-    m_flyAction->setChecked(true);
+        action->setChecked(mode == CameraMode::Fly);
+        action->setData(static_cast<int>(mode));
+        action->setShortcut(QKeySequence(key));
+        key = static_cast<Qt::Key>(key + 1);
+        m_cameras->addAction(action);
+    }
 
-    // Language names are always shown in their own language, so they are never translated.
+    // Language names are always shown in their own language, so everyone finds theirs.
     m_languageMenu = menuBar()->addMenu(QString());
-    auto* languageGroup = new QActionGroup(this);
-    const auto addLanguage = [&](Language language) {
+    m_languageActions = new QActionGroup(this);
+    for (const Language language : LanguageManager::all()) {
         QAction* action = m_languageMenu->addAction(LanguageManager::nativeName(language), this,
                                                     [this, language] { m_languages.setLanguage(language); });
         action->setCheckable(true);
         action->setChecked(m_languages.language() == language);
-        languageGroup->addAction(action);
-        return action;
-    };
-    m_englishAction = addLanguage(Language::English);
-    m_persianAction = addLanguage(Language::Persian);
+        action->setData(static_cast<int>(language));
+        m_languageActions->addAction(action);
+    }
 
     m_helpMenu = menuBar()->addMenu(QString());
+    m_keysAction = m_helpMenu->addAction(QString(), this, [this] {
+        QMessageBox box(QMessageBox::NoIcon, tr("Keyboard"),
+                        tr("<table cellspacing='8'>"
+                           "<tr><td><b>← →</b></td><td>Turn left and right</td></tr>"
+                           "<tr><td><b>↑ ↓</b></td><td>Dive and climb</td></tr>"
+                           "<tr><td><b>+ −</b></td><td>Faster and slower</td></tr>"
+                           "<tr><td><b>Page Up, Page Down</b></td><td>More and less lift</td></tr>"
+                           "<tr><td><b>Space</b></td><td>Pause and continue</td></tr>"
+                           "<tr><td><b>Home</b></td><td>Back to the start</td></tr>"
+                           "<tr><td><b>F1 to F4</b></td><td>Change the camera</td></tr></table>"),
+                        QMessageBox::NoButton, this);
+        box.addButton(tr("Close"), QMessageBox::AcceptRole);
+        box.exec();
+    });
     m_aboutAction = m_helpMenu->addAction(QString(), this, &MainWindow::showAbout);
 }
 
-void MainWindow::createGoToBar()
+void MainWindow::createToolBar()
 {
-    m_goToBar = addToolBar(QString());
-    m_goToBar->setObjectName(QStringLiteral("goToBar"));
-    m_goToBar->setMovable(false);
+    m_toolBar = addToolBar(QString());
+    m_toolBar->setObjectName(QStringLiteral("mainToolBar"));
+    m_toolBar->setMovable(false);
+    m_toolBar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    setContextMenuPolicy(Qt::NoContextMenu); // the tool bar stays
 
-    const auto makeInput = [this](double min, double max, int decimals, double step) {
-        auto* input = new QDoubleSpinBox(m_goToBar);
-        input->setRange(min, max);
-        input->setDecimals(decimals);
-        input->setSingleStep(step);
-        input->setMinimumWidth(110);
-        return input;
-    };
-    m_latLabel = new QLabel(m_goToBar);
-    m_latInput = makeInput(-90.0, 90.0, 5, 0.001);
-    m_lonLabel = new QLabel(m_goToBar);
-    m_lonInput = makeInput(-180.0, 180.0, 5, 0.001);
-    m_altLabel = new QLabel(m_goToBar);
-    m_altInput = makeInput(-500.0, 100000.0, 0, 100.0);
-    m_goButton = new QPushButton(m_goToBar);
-    m_goButton->setDefault(true);
-
-    for (QWidget* widget : std::initializer_list<QWidget*>{m_latLabel, m_latInput, m_lonLabel, m_lonInput, m_altLabel,
-                                                           m_altInput, m_goButton})
-        m_goToBar->addWidget(widget);
-    connect(m_goButton, &QPushButton::clicked, this, &MainWindow::goToEnteredPosition);
+    m_mapLabel = new QLabel(m_toolBar);
+    m_mapLabel->setObjectName(QStringLiteral("caption"));
+    m_mapBox = new QComboBox(m_toolBar);
+    connect(m_mapBox, &QComboBox::activated, this, [this](int index) { showMap(m_mapBox->itemData(index).toString()); });
+    m_cameraLabel = new QLabel(m_toolBar);
+    m_cameraLabel->setObjectName(QStringLiteral("caption"));
+    m_toolBar->addWidget(m_mapLabel);
+    m_toolBar->addWidget(m_mapBox);
+    m_toolBar->addSeparator();
+    m_toolBar->addWidget(m_cameraLabel);
+    m_toolBar->addActions(m_cameras->actions());
+    auto* spacer = new QWidget(m_toolBar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(spacer);
+    m_toolBar->addActions(m_languageActions->actions());
 }
 
-void MainWindow::goToEnteredPosition()
+void MainWindow::loadMaps(const QString& dataRoot)
 {
-    const GeoPoint target{m_latInput->value(), m_lonInput->value(), m_altInput->value()};
-    if (!m_mapSim->setPosition(target))
-        showStatus(tr("Invalid position"));
-}
-
-void MainWindow::syncPositionFields(const SimulationState& state)
-{
-    const QSignalBlocker blockLat(m_latInput);
-    const QSignalBlocker blockLon(m_lonInput);
-    const QSignalBlocker blockAlt(m_altInput);
-    m_latInput->setValue(state.position.latitudeDeg);
-    m_lonInput->setValue(state.position.longitudeDeg);
-    m_altInput->setValue(state.position.altitudeM);
-    switch (state.mode) {
-    case CameraMode::Fly: m_flyAction->setChecked(true); break;
-    case CameraMode::Orbit: m_orbitAction->setChecked(true); break;
-    case CameraMode::TopDown: m_topDownAction->setChecked(true); break;
+    m_dataRoot = dataRoot;
+    m_maps.clear();
+    m_mapIds.clear();
+    for (const char* id : {"yerevan", "tehran"}) {
+        const QString key = QLatin1String(id);
+        QString error;
+        if (const auto catalog = DataCatalog::load(QStringLiteral(":/catalogs/%1.json").arg(key), QDir(dataRoot), &error)) {
+            m_mapIds.append(key);
+            m_maps.insert(key, *catalog);
+        } else {
+            statusBar()->showMessage(tr("Cannot load the map: %1").arg(error), StatusMs);
+        }
     }
+    const QSignalBlocker blocker(m_mapBox);
+    m_mapBox->clear();
+    for (const QString& id : std::as_const(m_mapIds))
+        m_mapBox->addItem(m_maps[id].name(LanguageManager::code(m_languages.language())), id);
 }
 
-void MainWindow::showStatus(const QString& message)
+QString MainWindow::currentMap() const
 {
-    statusBar()->showMessage(message, 8000);
+    return m_mapSim->catalog() ? m_mapBox->currentData().toString() : QString();
+}
+
+bool MainWindow::showMap(const QString& id)
+{
+    const auto map = m_maps.constFind(id);
+    if (map == m_maps.constEnd())
+        return false;
+    m_mapBox->setCurrentIndex(static_cast<int>(m_mapIds.indexOf(id)));
+    m_mapSim->setCatalog(*map);
+    if (map->missingFiles().isEmpty())
+        statusBar()->clearMessage();
+    else
+        statusBar()->showMessage(tr("Map files not found under %1").arg(QDir::toNativeSeparators(m_dataRoot)), StatusMs);
+    emit mapChanged(id);
+    return true;
 }
 
 QString MainWindow::statusText() const
@@ -132,30 +169,42 @@ QString MainWindow::statusText() const
     return statusBar()->currentMessage();
 }
 
-bool MainWindow::openCatalog(const QString& catalogFile, const QString& dataRoot)
+void MainWindow::goToPosition()
 {
-    QString error;
-    const auto catalog = DataCatalog::load(catalogFile, QDir(dataRoot), &error);
-    if (!catalog) {
-        showStatus(tr("Cannot load the data catalog: %1").arg(error));
-        return false;
+    if (!m_mapSim->catalog())
+        return;
+    GoToDialog dialog(m_mapSim->catalog()->bounds(), m_mapSim->state().position, this);
+    if (dialog.exec() == QDialog::Accepted)
+        m_mapSim->setPosition(dialog.position());
+}
+
+void MainWindow::syncCamera(const SimulationState& state)
+{
+    for (QAction* action : m_cameras->actions()) {
+        if (action->data().toInt() == static_cast<int>(state.mode) && !action->isChecked())
+            action->setChecked(true);
     }
-    m_mapSim->setCatalog(*catalog);
-    if (!catalog->missingFiles().isEmpty())
-        showStatus(tr("Data files not found under %1").arg(QDir::toNativeSeparators(dataRoot)));
-    return true;
 }
 
 void MainWindow::showAbout()
 {
-    QString text = tr("<h3>TerraGlide %1</h3><p>Offline 3D and 2D map with a flight-navigation simulator.</p>"
+    QString text = tr("<h3>Paraglider Simulator %1</h3><p>Fly over Yerevan and Tehran, without an internet connection.</p>"
                       "<p>Copyright © 2026 Mohsen Mazaheri. All rights reserved.</p>")
                        .arg(QStringLiteral(TG_VERSION));
-    if (const auto& catalog = m_mapSim->catalog(); catalog && !catalog->attributions().isEmpty()) {
-        text += QStringLiteral("<p><b>%1</b><br>%2</p>")
-                    .arg(tr("Map data"), catalog->attributions().join(QStringLiteral("<br>")).toHtmlEscaped());
+    QStringList sources;
+    for (const QString& id : std::as_const(m_mapIds)) {
+        for (const QString& source : m_maps[id].attributions()) {
+            if (!sources.contains(source))
+                sources.append(source);
+        }
     }
-    QMessageBox::about(this, tr("About TerraGlide"), text);
+    QStringList escaped;
+    for (const QString& source : std::as_const(sources))
+        escaped.append(source.toHtmlEscaped());
+    text += QStringLiteral("<p><b>%1</b><br>%2</p>").arg(tr("Map data"), escaped.join(QStringLiteral("<br>")));
+    QMessageBox box(QMessageBox::NoIcon, tr("About Paraglider Simulator"), text, QMessageBox::NoButton, this);
+    box.addButton(tr("Close"), QMessageBox::AcceptRole);
+    box.exec();
 }
 
 void MainWindow::changeEvent(QEvent* event)
@@ -167,25 +216,24 @@ void MainWindow::changeEvent(QEvent* event)
 
 void MainWindow::retranslate()
 {
-    setWindowTitle(tr("TerraGlide Demo"));
-    m_fileMenu->setTitle(tr("&File"));
+    setWindowTitle(tr("Paraglider Simulator"));
+    m_flightMenu->setTitle(tr("&Flight"));
+    m_goToAction->setText(tr("&Go to a GPS position…"));
+    m_restartAction->setText(tr("&Restart"));
     m_quitAction->setText(tr("&Quit"));
-    m_viewMenu->setTitle(tr("&View"));
-    m_cameraMenu->setTitle(tr("&Camera mode"));
-    m_flyAction->setText(MapSimWidget::cameraModeName(CameraMode::Fly));
-    m_orbitAction->setText(MapSimWidget::cameraModeName(CameraMode::Orbit));
-    m_topDownAction->setText(MapSimWidget::cameraModeName(CameraMode::TopDown));
+    m_viewMenu->setTitle(tr("&Camera"));
+    for (QAction* action : m_cameras->actions())
+        action->setText(MapSimWidget::cameraModeName(static_cast<CameraMode>(action->data().toInt())));
     m_languageMenu->setTitle(tr("&Language"));
     m_helpMenu->setTitle(tr("&Help"));
-    m_aboutAction->setText(tr("&About TerraGlide"));
-    m_goToBar->setWindowTitle(tr("Go to position"));
-    m_latLabel->setText(tr("Latitude"));
-    m_lonLabel->setText(tr("Longitude"));
-    m_altLabel->setText(tr("Altitude (m)"));
-    m_goButton->setText(tr("Go"));
-    const QLocale locale;
-    for (QDoubleSpinBox* input : {m_latInput, m_lonInput, m_altInput})
-        input->setLocale(locale);
+    m_keysAction->setText(tr("&Keyboard"));
+    m_aboutAction->setText(tr("&About Paraglider Simulator"));
+    m_toolBar->setWindowTitle(tr("Tool bar"));
+    m_mapLabel->setText(tr("Map"));
+    m_cameraLabel->setText(tr("Camera"));
+    const QString code = LanguageManager::code(m_languages.language());
+    for (int i = 0; i < m_mapBox->count(); ++i)
+        m_mapBox->setItemText(i, m_maps[m_mapBox->itemData(i).toString()].name(code));
 }
 
 } // namespace TerraGlide::Demo

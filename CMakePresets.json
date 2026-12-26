@@ -8,30 +8,38 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
-        "CMAKE_PREFIX_PATH": "$env{QT_ROOT_DIR}",
+        "CMAKE_PREFIX_PATH": "$env{TG_DEV_PREFIX};$env{QT_ROOT_DIR}",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
+      "name": "dev",
+      "displayName": "Dev (conda env via tools/dev.sh, RelWithDebInfo)",
+      "description": "Conda-forge libraries are release builds: never use Debug with MSVC (mixed CRTs).",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "TG_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
       "name": "debug",
-      "displayName": "Debug (Qt from QT_ROOT_DIR)",
+      "displayName": "Debug (Qt only, from QT_ROOT_DIR)",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "release",
-      "displayName": "Release (Qt from QT_ROOT_DIR)",
+      "displayName": "Release",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
       "name": "ci",
-      "displayName": "CI (Release, warnings as errors)",
+      "displayName": "CI (Release, warnings as errors, osgEarth required)",
       "inherits": "release",
-      "cacheVariables": { "TG_WARNINGS_AS_ERRORS": "ON" }
+      "cacheVariables": { "TG_WARNINGS_AS_ERRORS": "ON", "TG_WITH_OSGEARTH": "ON" }
     }
   ],
   "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
     { "name": "ci", "configurePreset": "ci" }
@@ -43,6 +51,7 @@
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error" }
     },
+    { "name": "dev", "inherits": "base", "configurePreset": "dev" },
     { "name": "debug", "inherits": "base", "configurePreset": "debug" },
     { "name": "release", "inherits": "base", "configurePreset": "release" },
     { "name": "ci", "inherits": "base", "configurePreset": "ci" }

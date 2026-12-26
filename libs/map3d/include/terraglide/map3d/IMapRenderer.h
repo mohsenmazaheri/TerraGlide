@@ -7,12 +7,14 @@
 
 #include <QString>
 
+#include <optional>
+
 class QWidget;
 
 namespace TerraGlide {
 
-/// The 3D view. Implementations: placeholder (phase 1), osgEarth (phase 3), Rocky (later, optional).
-/// The view only reads SimulationState; it never moves the camera on its own.
+/// The 3D view. Implementations: osgEarth, and a placeholder for builds or machines without it.
+/// The view only reads SimulationState; the mouse changes the camera, never the glider.
 class IMapRenderer
 {
 public:
@@ -23,6 +25,10 @@ public:
 
     virtual void loadCatalog(const DataCatalog& catalog) = 0;
     virtual void setState(const SimulationState& state) = 0;
+    /// Label language for place names: "en", "hy" or "fa".
+    virtual void setLabelLanguage(const QString& code) = 0;
+    /// Terrain height above the WGS84 ellipsoid, or nullopt when unknown.
+    [[nodiscard]] virtual std::optional<double> groundHeight(const GeoPoint& point) const = 0;
 };
 
 /// Creates the best available 3D renderer as a child of `parent` (which owns it).

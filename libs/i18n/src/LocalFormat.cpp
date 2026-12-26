@@ -38,6 +38,22 @@ QString LocalFormat::speed(double metresPerSecond) const
     return tr("%1 km/h").arg(m_locale.toString(std::lround(metresPerSecond * MpsToKmh)));
 }
 
+QString LocalFormat::verticalSpeed(double metresPerSecond) const
+{
+    const double rounded = std::round(metresPerSecond * 10.0) / 10.0;
+    const QString sign = rounded > 0.0 ? QStringLiteral("+") : rounded < 0.0 ? QStringLiteral("\u2212") : QString();
+    //: Climb or sink rate in metres per second
+    QString number = sign + m_locale.toString(std::abs(rounded), 'f', 1);
+    if (m_locale.textDirection() == Qt::RightToLeft && !sign.isEmpty()) // keep the sign left of the digits
+        number = QChar(0x2066) + number + QChar(0x2069);
+    return tr("%1 m/s").arg(number);
+}
+
+QString LocalFormat::factor(double value) const
+{
+    return QStringLiteral("\u00D7") + m_locale.toString(value, 'g', 3);
+}
+
 QString LocalFormat::heading(double degrees) const
 {
     const long value = std::lround(normalizeDegrees360(degrees)) % 360;

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #pragma once
 
+#include "terraglide/geocore/GeoBounds.h"
 #include "terraglide/geocore/GeoPoint.h"
 
 #include <QDir>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -12,18 +14,6 @@
 #include <optional>
 
 namespace TerraGlide {
-
-struct GeoBounds
-{
-    double west = 0.0;
-    double south = 0.0;
-    double east = 0.0;
-    double north = 0.0;
-
-    [[nodiscard]] bool isValid() const;
-    [[nodiscard]] bool contains(const GeoPoint& point) const;
-    [[nodiscard]] GeoPoint center() const;
-};
 
 enum class LayerKind
 {
@@ -57,8 +47,11 @@ public:
                                            QString* error = nullptr);
 
     [[nodiscard]] const QString& name() const { return m_name; }
+    /// The name in a UI language ("en", "hy", "fa"); falls back to name().
+    [[nodiscard]] QString name(const QString& languageCode) const;
     [[nodiscard]] const GeoBounds& bounds() const { return m_bounds; }
     [[nodiscard]] const GeoPoint& home() const { return m_home; }
+    [[nodiscard]] double homeHeadingDeg() const { return m_homeHeadingDeg; }
     [[nodiscard]] const QList<DataLayer>& layers() const { return m_layers; }
 
     [[nodiscard]] const DataLayer* layer(const QString& id) const;
@@ -68,8 +61,10 @@ public:
 
 private:
     QString m_name;
+    QHash<QString, QString> m_localNames;
     GeoBounds m_bounds;
     GeoPoint m_home;
+    double m_homeHeadingDeg = 0.0;
     QList<DataLayer> m_layers;
 };
 

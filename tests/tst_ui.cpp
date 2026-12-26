@@ -3,23 +3,32 @@
 #include "terraglide/i18n/LanguageManager.h"
 #include "terraglide/map2d/IMap2DView.h"
 #include "terraglide/map3d/IMapRenderer.h"
+#include "terraglide/ui/FlightControlPanel.h"
+#include "terraglide/ui/FlightHud.h"
+#include "terraglide/ui/JoystickWidget.h"
+#include "terraglide/ui/KeyboardPilot.h"
 #include "terraglide/ui/MapSimWidget.h"
+#include "terraglide/ui/Theme.h"
 
 #include <QApplication>
-#include <QLabel>
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QTest>
+
+#include <cmath>
 
 using namespace TerraGlide;
 
 namespace {
 
-DataCatalog demoCatalog()
+DataCatalog testCatalog()
 {
     const QByteArray json = R"({"version": 1, "name": "Tehran", "bounds": [51.15, 35.55, 51.65, 35.95],
-        "home": {"lat": 35.6997, "lon": 51.338, "alt": 2500},
-        "layers": [{"id": "dem", "kind": "elevation", "path": "missing/dem.tif"},
-                   {"id": "base", "kind": "vectorTiles", "path": "missing/base.mbtiles"}]})";
+        "home": {"lat": 35.7, "lon": 51.4, "alt": 2500, "heading": 30},
+        "layers": [{"id": "dem", "kind": "elevation", "path": "missing/dem.tif"}]})";
     return *DataCatalog::fromJson(json, QDir::current());
 }
 
@@ -30,91 +39,174 @@ class TestUi : public QObject
     Q_OBJECT
 
 private slots:
-    void createsBothViews()
+    // --- joystick ----------------------------------------------------------------------------------
+
+    void joystickFollowsTheMouseAndSpringsBack()
     {
-        MapSimWidget widget;
-        QVERIFY(widget.mapRenderer());
-        QVERIFY(widget.map2DView());
-        QCOMPARE(widget.mapRenderer()->backendName(), QStringLiteral("placeholder"));
-        QCOMPARE(widget.map2DView()->backendName(), QStringLiteral("placeholder"));
-        QCOMPARE(widget.mapRenderer()->widget()->parentWidget()->parentWidget(), &widget); // inside the splitter
+        JoystickWidget stick;
+        stick.resize(200, 200);
+        QSignalSpy spy(&stick, &JoystickWidget::valueChanged);
+        QTest::mousePress(&stick, Qt::LeftButton, {}, {100, 100});
+        QTest::mouseMove(&stick, {130, 60}); // right and up = turn right and push forward
+        QVERIFY(stick.value().x() > 0.3 && stick.value().y() > 0.3);
+        QVERIFY(stick.isHeld());
+        QTest::mouseMove(&stick, {400, 100}); // far outside: full deflection, not more
+        QVERIFY(std::abs(stick.value().x() - 1.0) < 1e-9);
+        QTest::mouseRelease(&stick, Qt::LeftButton, {}, {400, 100});
+        QTRY_COMPARE_WITH_TIMEOUT(stick.value(), QPointF(0, 0), 2000);
+        QVERIFY(spy.count() > 3);
     }
 
-    void goesHomeWhenACatalogIsSet()
+    void joystickStaysInTheCircle()
+    {
+        JoystickWidget stick;
+        stick.setValue({1.0, 1.0});
+        QVERIFY(std::abs(std::hypot(stick.value().x(), stick.value().y()) - 1.0) < 1e-9);
+    }
+
+    void joystickIsNotMirrored()
+    {
+        JoystickWidget stick;
+        stick.setLayoutDirection(Qt::RightToLeft);
+        stick.resize(200, 200);
+        QTest::mousePress(&stick, Qt::LeftButton, {}, {40, 100});
+        QVERIFY(stick.value().x() < 0.0); // left is left in Persian too
+    }
+
+    // --- control panel -----------------------------------------------------------------------------
+
+    void slidersFlyTheGlider()
+    {
+        FlightController controller;
+        FlightControlPanel panel(controller);
+        panel.speedSlider()->setValue(72);
+        panel.liftSlider()->setValue(30);
+        panel.windSpeedSlider()->setValue(18);
+        panel.windDirectionSlider()->setValue(270);
+        panel.timeSlider()->setValue(5);
+        panel.joystick()->setValue({-0.5, 0.25});
+        QCOMPARE(controller.controls().airspeedMps, 20.0);
+        QCOMPARE(controller.controls().liftMps, 3.0);
+        QCOMPARE(controller.controls().turn, -0.5);
+        QCOMPARE(controller.controls().pitch, 0.25);
+        QCOMPARE(controller.wind(), Wind({5.0, 270.0}));
+        QCOMPARE(controller.timeScale(), 5.0);
+        panel.resetControls();
+        QCOMPARE(controller.timeScale(), 1.0);
+        QCOMPARE(controller.wind().speedMps, 0.0);
+    }
+
+    void pausesAndRestarts()
+    {
+        FlightController controller;
+        FlightControlPanel panel(controller);
+        QCOMPARE(panel.pauseButton()->text(), QStringLiteral("Pause"));
+        panel.pauseButton()->click();
+        QVERIFY(controller.state().paused);
+        QCOMPARE(panel.pauseButton()->text(), QStringLiteral("Continue"));
+        panel.pauseButton()->click();
+        QVERIFY(!controller.state().paused);
+    }
+
+    // --- keyboard ----------------------------------------------------------------------------------
+
+    void fliesWithTheKeyboard()
+    {
+        QWidget window;
+        QWidget view(&window);
+        FlightController controller;
+        FlightControlPanel panel(controller, &window);
+        new KeyboardPilot(&window, controller, panel);
+        QSignalSpy restart(&panel, &FlightControlPanel::restartRequested);
+
+        QTest::keyPress(&view, Qt::Key_Left);
+        QVERIFY(controller.controls().turn < -0.5);
+        QTest::keyPress(&view, Qt::Key_Up);
+        QVERIFY(controller.controls().pitch > 0.3 && controller.controls().turn < -0.3);
+        QTest::keyRelease(&view, Qt::Key_Left);
+        QTest::keyRelease(&view, Qt::Key_Up);
+        QTRY_COMPARE_WITH_TIMEOUT(controller.controls().turn, 0.0, 2000);
+
+        const double speed = controller.controls().airspeedMps;
+        QTest::keyClick(&view, Qt::Key_Plus);
+        QVERIFY(controller.controls().airspeedMps > speed);
+        QTest::keyClick(&view, Qt::Key_Space);
+        QVERIFY(controller.state().paused);
+        QTest::keyClick(&view, Qt::Key_Home);
+        QCOMPARE(restart.count(), 1);
+
+        const int before = panel.speedSlider()->value();
+        QTest::keyClick(panel.speedSlider(), Qt::Key_Right); // a focused slider keeps its arrow keys
+        QVERIFY(panel.speedSlider()->value() != before);
+        QCOMPARE(controller.controls().turn, 0.0);
+    }
+
+    // --- MapSimWidget ------------------------------------------------------------------------------
+
+    void startsAtTheHomeOfTheMap()
     {
         MapSimWidget widget;
         QSignalSpy spy(&widget, &MapSimWidget::stateChanged);
-        widget.setCatalog(demoCatalog());
+        widget.setCatalog(testCatalog());
         QCOMPARE(spy.count(), 1);
-        QCOMPARE(widget.state().position, GeoPoint({35.6997, 51.338, 2500.0}));
-        QVERIFY(widget.catalog().has_value());
-        QVERIFY(widget.hudText().contains(QStringLiteral("35.6997° N")));
-        QVERIFY(widget.hudText().contains(QStringLiteral("2,500 m")));
-
-        auto* placeholder3d = qobject_cast<QLabel*>(widget.mapRenderer()->widget());
-        QVERIFY(placeholder3d && placeholder3d->text().contains(QStringLiteral("Tehran")));
+        QCOMPARE(widget.state().position, GeoPoint({35.7, 51.4, 2500.0}));
+        QCOMPARE(widget.state().headingDeg, 30.0);
+        QVERIFY2(widget.hud()->text().contains(QStringLiteral("2,500 m")), qPrintable(widget.hud()->text()));
+        QCOMPARE(widget.mapRenderer()->backendName(), QStringLiteral("placeholder"));
+        QCOMPARE(widget.map2DView()->backendName(), QStringLiteral("vector"));
     }
 
-    void movesToValidPositionsOnly()
+    void goesToPlacesOnTheMapOnly()
     {
         MapSimWidget widget;
-        QVERIFY(widget.setPosition({35.8, 51.4, 3000.0}));
+        widget.setCatalog(testCatalog());
+        QVERIFY(widget.setPosition({35.8, 51.5, 3000.0}));
         QCOMPARE(widget.state().position.altitudeM, 3000.0);
+        QVERIFY(!widget.setPosition({40.18, 44.51, 3000.0})); // Yerevan is on another map
         QVERIFY(!widget.setPosition({120.0, 51.4, 3000.0}));
         QCOMPARE(widget.state().position.latitudeDeg, 35.8);
-
-        SimulationState invalid;
-        invalid.position = {0.0, 500.0, 0.0};
-        widget.setState(invalid);
-        QCOMPARE(widget.state().position.latitudeDeg, 35.8);
+        widget.restart();
+        QCOMPARE(widget.state().position.latitudeDeg, 35.7);
     }
 
-    void switchesCameraModes()
-    {
-        MapSimWidget widget;
-        QSignalSpy spy(&widget, &MapSimWidget::stateChanged);
-        widget.setCameraMode(CameraMode::Orbit);
-        widget.setCameraMode(CameraMode::Orbit);
-        QCOMPARE(spy.count(), 1);
-        QCOMPARE(widget.state().mode, CameraMode::Orbit);
-        QVERIFY(widget.hudText().contains(QStringLiteral("Orbit")));
-    }
-
-    void showsPause()
-    {
-        MapSimWidget widget;
-        SimulationState state;
-        state.position = {35.7, 51.3, 1000.0};
-        state.paused = true;
-        widget.setState(state);
-        QVERIFY(widget.hudText().contains(QStringLiteral("Paused")));
-    }
-
-    void retranslatesWhenTheLanguageChanges()
+    void speaksThreeLanguages()
     {
         LanguageManager languages;
         MapSimWidget widget;
-        widget.setCatalog(demoCatalog());
-        QCOMPARE(widget.map2DView()->labelLanguage(), QStringLiteral("en"));
-
-        QVERIFY(languages.setLanguage(Language::Persian));
-        QCoreApplication::processEvents(); // LanguageChange is posted to the widgets
-        QVERIFY2(widget.hudText().contains(QStringLiteral("عرض جغرافیایی")), qPrintable(widget.hudText()));
-        QVERIFY(widget.hudText().contains(QStringLiteral("۳۵٫۶۹۹۷° شمالی")));
-        QCOMPARE(widget.map2DView()->labelLanguage(), QStringLiteral("fa"));
-        auto* placeholder3d = qobject_cast<QLabel*>(widget.mapRenderer()->widget());
-        QVERIFY(placeholder3d->text().contains(QStringLiteral("نمای سه‌بعدی")));
-
-        QVERIFY(languages.setLanguage(Language::English));
-        QCoreApplication::processEvents();
-        QVERIFY(widget.hudText().contains(QStringLiteral("Latitude")));
-        QCOMPARE(widget.map2DView()->labelLanguage(), QStringLiteral("en"));
+        FlightControlPanel panel(widget.controller());
+        widget.setCatalog(testCatalog());
+        const auto check = [&](Language language, const QString& code, const QString& speed, const QString& pause) {
+            QVERIFY(languages.setLanguage(language));
+            QCoreApplication::processEvents(); // LanguageChange is posted to the widgets
+            QVERIFY2(widget.hud()->text().contains(speed), qPrintable(widget.hud()->text()));
+            QCOMPARE(widget.map2DView()->labelLanguage(), code);
+            QCOMPARE(panel.pauseButton()->text(), pause);
+        };
+        check(Language::Armenian, QStringLiteral("hy"), QStringLiteral("Արագություն 0 կմ/ժ"), QStringLiteral("Դադար"));
+        check(Language::Persian, QStringLiteral("fa"), QStringLiteral("سرعت ۰ کیلومتر/ساعت"), QStringLiteral("توقف"));
+        check(Language::English, QStringLiteral("en"), QStringLiteral("Speed 0 km/h"), QStringLiteral("Pause"));
     }
 
-    void namesCameraModes()
+    void hudReportsTheMapEdge()
     {
-        QCOMPARE(MapSimWidget::cameraModeName(CameraMode::Fly), QStringLiteral("Fly"));
-        QCOMPARE(MapSimWidget::cameraModeName(CameraMode::TopDown), QStringLiteral("Top-down"));
+        FlightHud hud;
+        SimulationState state;
+        state.atMapEdge = true;
+        hud.setState(state);
+        QVERIFY(hud.text().contains(QStringLiteral("Edge of the map")));
+        QVERIFY(hud.text().contains(QStringLiteral("—"))); // the ground height is unknown
+        state.heightAboveGroundM = 120.0;
+        state.paused = true;
+        hud.setState(state);
+        QVERIFY(hud.text().contains(QStringLiteral("120 m")) && hud.text().contains(QStringLiteral("Paused")));
+    }
+
+    void themeBringsItsFonts()
+    {
+        Theme::apply(*qApp);
+        QVERIFY(QFontDatabase::families().contains(QStringLiteral("Vazirmatn")));
+        QVERIFY(QFontDatabase::families().contains(QStringLiteral("Noto Sans Armenian")));
+        QCOMPARE(QFontInfo(QApplication::font()).family(), QStringLiteral("Vazirmatn"));
     }
 };
 
