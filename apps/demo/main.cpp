@@ -83,7 +83,7 @@ int main(int argc, char* argv[])
             QCoreApplication::exit(window.grab().save(file) ? 0 : 1);
         });
     }
-    window.show();
+    window.showMaximized();
     window.mapSim()->controller().start();
     return QApplication::exec();
 }

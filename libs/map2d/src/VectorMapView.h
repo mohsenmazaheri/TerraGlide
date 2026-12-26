@@ -17,6 +17,8 @@
 
 namespace TerraGlide {
 
+class PlaceSearch;
+
 /// OpenStreetMap basemap from an MBTiles file with the glider, its track and its view direction.
 /// Tiles are painted on worker threads. Wheel = zoom, drag = look around, double-click = go there;
 /// dragging stops following the glider until the next click on the centre button or a new map.
@@ -36,11 +38,16 @@ public:
     void setLabelLanguage(const QString& code) override;
     [[nodiscard]] QString labelLanguage() const override { return m_language; }
     void setGoToHandler(std::function<void(const GeoPoint&)> handler) override { m_goTo = std::move(handler); }
+    void setPlaceHandler(std::function<void(const std::optional<Place>&)> handler) override { m_visit = std::move(handler); }
+    void startSearch() override;
 
     [[nodiscard]] const MapViewport& viewport() const { return m_viewport; }
     [[nodiscard]] bool isFollowing() const { return m_following; }
     /// The lines of the position box: caption and value of latitude, longitude and altitude.
     [[nodiscard]] QList<std::pair<QString, QString>> positionLines() const;
+    [[nodiscard]] PlaceSearch* search() const { return m_search; }
+    /// The place the user searched for, marked with a pin.
+    [[nodiscard]] const std::optional<Place>& markedPlace() const { return m_marked; }
     [[nodiscard]] qsizetype placeCount() const { return m_places.size(); }
 
 protected:
@@ -53,9 +60,11 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
 
 private:
+    void readPlaceNames(const QString& file, const GeoBounds& bounds);
     void requestTile(const TileId& id);
     bool drawTile(QPainter& painter, const TileId& id, const QRectF& target);
     void drawLabels(QPainter& painter, const QList<TileId>& tiles);
+    void drawMarkedPlace(QPainter& painter);
     void drawTrack(QPainter& painter);
     void drawGlider(QPainter& painter);
     void drawScale(QPainter& painter);
@@ -73,6 +82,9 @@ private:
     SimulationState m_state;
     QList<GeoPoint> m_track;
     std::function<void(const GeoPoint&)> m_goTo;
+    std::function<void(const std::optional<Place>&)> m_visit;
+    PlaceSearch* m_search = nullptr;
+    std::optional<Place> m_marked;
     HaloText m_inkText;
     HaloText m_districtText;
     HaloText m_peakText;

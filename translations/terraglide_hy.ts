@@ -35,8 +35,8 @@
         <translation>Ստեղնաշար</translation>
     </message>
     <message>
-        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Թեքվել ձախ և աջ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել և բարձրանալ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Բարձրանալ՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Արագացնել և դանդաղեցնել&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Դադար և շարունակություն&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Վերադառնալ սկիզբ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1–F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Փոխել տեսախցիկը&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Search for a place&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Թեքվել ձախ և աջ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել և բարձրանալ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Բարձրանալ՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Իջնել՝ սեղմած պահելով&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Արագացնել և դանդաղեցնել&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Դադար և շարունակություն&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Գտնել վայր&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Վերադառնալ սկիզբ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1–F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Փոխել տեսախցիկը&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -73,6 +73,10 @@
     <message>
         <source>&amp;Go to a GPS position…</source>
         <translation>&amp;Գնալ GPS դիրք…</translation>
+    </message>
+    <message>
+        <source>&amp;Search for a place…</source>
+        <translation>&amp;Գտնել վայր…</translation>
     </message>
     <message>
         <source>&amp;Restart</source>
@@ -246,6 +250,10 @@
         <translation>%1 մ</translation>
     </message>
     <message>
+        <source>%1 km</source>
+        <translation>%1 կմ</translation>
+    </message>
+    <message>
         <source>%1 km/h</source>
         <extracomment>Speed in kilometres per hour</extracomment>
         <translation>%1 կմ/ժ</translation>
@@ -276,6 +284,93 @@
     <message>
         <source>Behind</source>
         <translation>Հետևից</translation>
+    </message>
+</context>
+<context>
+    <name>TerraGlide::PlaceSearch</name>
+    <message>
+        <source>The map is still loading…</source>
+        <translation>Քարտեզը դեռ բեռնվում է…</translation>
+    </message>
+    <message>
+        <source>No place found</source>
+        <translation>Վայր չի գտնվել</translation>
+    </message>
+    <message>
+        <source>Search for a place</source>
+        <translation>Գտնել վայր</translation>
+    </message>
+    <message>
+        <source>Town</source>
+        <translation>Քաղաք</translation>
+    </message>
+    <message>
+        <source>District</source>
+        <translation>Թաղամաս</translation>
+    </message>
+    <message>
+        <source>Mountain</source>
+        <translation>Լեռ</translation>
+    </message>
+    <message>
+        <source>Sight</source>
+        <translation>Տեսարժան վայր</translation>
+    </message>
+    <message>
+        <source>Park</source>
+        <translation>Այգի</translation>
+    </message>
+    <message>
+        <source>Street</source>
+        <translation>Փողոց</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Կայարան</translation>
+    </message>
+    <message>
+        <source>Culture</source>
+        <translation>Մշակույթ</translation>
+    </message>
+    <message>
+        <source>Education</source>
+        <translation>Կրթություն</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>Առողջապահություն</translation>
+    </message>
+    <message>
+        <source>Hotel</source>
+        <translation>Հյուրանոց</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>Սնունդ և ըմպելիք</translation>
+    </message>
+    <message>
+        <source>Shop</source>
+        <translation>Խանութ</translation>
+    </message>
+    <message>
+        <source>Place of worship</source>
+        <translation>Աղոթատեղի</translation>
+    </message>
+    <message>
+        <source>Sport</source>
+        <translation>Սպորտ</translation>
+    </message>
+    <message>
+        <source>Office</source>
+        <translation>Հաստատություն</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Բնակելի</translation>
+    </message>
+    <message>
+        <source>Water</source>
+        <translation>Ջուր</translation>
     </message>
 </context>
 <context>

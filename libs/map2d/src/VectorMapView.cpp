@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "VectorMapView.h"
 
+#include "PlaceSearch.h"
 #include "terraglide/geocore/Angles.h"
 #include "terraglide/geocore/Geodesy.h"
 #include "terraglide/i18n/LocalFormat.h"
@@ -22,7 +23,9 @@ namespace {
 
 constexpr double MinimumZoom = 9.0;
 constexpr double MaximumZoom = 17.5;
-constexpr double InitialZoom = 12.6;
+constexpr double InitialZoom = 14.0;     // the quarter around the start, not the whole city
+constexpr int Margin = 12;
+constexpr double BelowSearch = Margin + PlaceSearch::BarHeight + 10.0;
 constexpr int CachedTiles = 260;         // 1 MB each
 constexpr double TrackSpacingM = 25.0;
 constexpr qsizetype TrackPoints = 4000;
@@ -50,6 +53,23 @@ VectorMapView::VectorMapView(QWidget* parent)
     setCursor(Qt::OpenHandCursor);
     m_viewport.setZoom(InitialZoom, MinimumZoom, MaximumZoom);
     m_pool.setMaxThreadCount(std::max(1, QThread::idealThreadCount() / 3)); // leave room for the 3D view
+
+    m_search = new PlaceSearch(this);
+    connect(m_search, &PlaceSearch::finished, this, [this] { setFocus(); });
+    connect(m_search, &PlaceSearch::cleared, this, [this] {
+        m_marked.reset();
+        update();
+        if (m_visit)
+            m_visit(std::nullopt);
+    });
+    connect(m_search, &PlaceSearch::placeChosen, this, [this](const Place& place) {
+        m_marked = place;
+        m_following = true;
+        m_viewport.setZoom(std::max(m_viewport.zoom(), InitialZoom), MinimumZoom, MaximumZoom);
+        update();
+        if (m_visit)
+            m_visit(place);
+    });
 }
 
 VectorMapView::~VectorMapView()
@@ -67,9 +87,13 @@ void VectorMapView::loadCatalog(const DataCatalog& catalog)
     m_places.clear();
     m_track.clear();
     m_following = true;
+    m_marked.reset();
+    m_search->reset();
+    m_search->setFinder(nullptr);
     for (const DataLayer& layer : catalog.layersOf(LayerKind::VectorTiles)) {
         if (layer.exists && m_reader.open(layer.absolutePath)) {
             m_places = PlaceIndex::read(m_reader);
+            readPlaceNames(layer.absolutePath, catalog.bounds());
             break;
         }
     }
@@ -78,9 +102,32 @@ void VectorMapView::loadCatalog(const DataCatalog& catalog)
     update();
 }
 
+/// Fills the search in the background; it knows every street and shop, which takes about a second.
+void VectorMapView::readPlaceNames(const QString& file, const GeoBounds& bounds)
+{
+    m_pool.start(
+        [this, file, bounds, generation = m_generation] { // the view waits for its pool before it dies
+            const auto finder = PlaceFinder::read(file, bounds);
+            QMetaObject::invokeMethod(
+                this,
+                [this, finder, generation] {
+                    if (generation == m_generation)
+                        m_search->setFinder(finder);
+                },
+                Qt::QueuedConnection);
+        },
+        -1); // after the tiles that are on the screen
+}
+
+void VectorMapView::startSearch()
+{
+    m_search->start();
+}
+
 void VectorMapView::setState(const SimulationState& state)
 {
     m_state = state;
+    m_search->setPosition(state.position);
     if (m_track.isEmpty()) {
         m_track.append(state.position);
     } else {
@@ -101,6 +148,7 @@ void VectorMapView::setState(const SimulationState& state)
 void VectorMapView::setLabelLanguage(const QString& code)
 {
     m_language = code;
+    m_search->setLanguage(code);
     update();
 }
 
@@ -167,6 +215,7 @@ void VectorMapView::paintEvent(QPaintEvent*)
     }
     drawLabels(painter, tiles);
     drawTrack(painter);
+    drawMarkedPlace(painter);
     drawGlider(painter);
     drawScale(painter);
     drawPosition(painter);
@@ -176,7 +225,10 @@ void VectorMapView::drawLabels(QPainter& painter, const QList<TileId>& tiles)
 {
     LabelPlacer placer(rect().adjusted(4, 4, -4, -4));
     placer.place(QRectF(m_viewport.toScreen(m_state.position) - QPointF(16, 16), QSizeF(32, 32)), 0.0);
-    placer.place(QRectF(12, 12, 190, 72), 0.0); // the position box
+    placer.place(QRectF(Margin, Margin, width() - 2 * Margin, PlaceSearch::BarHeight), 0.0);
+    placer.place(QRectF(Margin, BelowSearch, 190, 72), 0.0); // the position box
+    if (m_marked)
+        placer.place(QRectF(m_viewport.toScreen(m_marked->position) - QPointF(70, 34), QSizeF(140, 60)), 0.0);
 
     const double zoom = m_viewport.zoom();
     QFont font = this->font();
@@ -230,6 +282,29 @@ void VectorMapView::drawLabels(QPainter& painter, const QList<TileId>& tiles)
     }
 }
 
+/// A pin where the place is, with its name below.
+void VectorMapView::drawMarkedPlace(QPainter& painter)
+{
+    if (!m_marked)
+        return;
+    const QPointF tip = m_viewport.toScreen(m_marked->position);
+    QPainterPath pin;
+    pin.moveTo(tip);
+    pin.cubicTo(tip + QPointF(-3, -9), tip + QPointF(-11, -13), tip + QPointF(-11, -21));
+    pin.arcTo(QRectF(tip.x() - 11, tip.y() - 32, 22, 22), 180.0, -180.0);
+    pin.cubicTo(tip + QPointF(11, -13), tip + QPointF(3, -9), tip);
+    painter.setPen(QPen(Qt::white, 1.6));
+    painter.setBrush(Accent);
+    painter.drawPath(pin);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    painter.drawEllipse(tip + QPointF(0, -21), 4.0, 4.0);
+    QFont font = this->font();
+    font.setPixelSize(14);
+    font.setBold(true);
+    m_inkText.draw(painter, tip + QPointF(0, 13), font, m_marked->name.text(m_language));
+}
+
 void VectorMapView::drawTrack(QPainter& painter)
 {
     if (m_track.size() < 2)
@@ -273,7 +348,7 @@ void VectorMapView::drawGlider(QPainter& painter)
 
 QRectF VectorMapView::centreButton() const
 {
-    return {width() - 44.0, 12.0, 32.0, 32.0};
+    return {width() - 44.0, BelowSearch, 32.0, 32.0};
 }
 
 void VectorMapView::drawScale(QPainter& painter)
@@ -318,7 +393,7 @@ QList<std::pair<QString, QString>> VectorMapView::positionLines() const
             {tr("Alt"), format.altitude(at.altitudeM)}};
 }
 
-/// Where the glider is right now, in the top left corner.
+/// Where the glider is right now, in the top left corner below the search.
 void VectorMapView::drawPosition(QPainter& painter)
 {
     constexpr double LineHeight = 20.0;
@@ -336,7 +411,7 @@ void VectorMapView::drawPosition(QPainter& painter)
         values = std::max(values, QFontMetricsF(valueFont).horizontalAdvance(value));
     }
     values = std::ceil(values / 12.0) * 12.0; // the box must not tremble with the digits
-    const QRectF box(12.0, 12.0, 2.0 * Padding + captions + 10.0 + values, 2.0 * 6.0 + LineHeight * static_cast<double>(lines.size()));
+    const QRectF box(Margin, BelowSearch, 2.0 * Padding + captions + 10.0 + values, 2.0 * 6.0 + LineHeight * static_cast<double>(lines.size()));
     painter.setPen(QPen(QColor(0, 0, 0, 45), 1.0));
     painter.setBrush(QColor(255, 255, 255, 232));
     painter.drawRoundedRect(box, 7, 7);
@@ -356,6 +431,7 @@ void VectorMapView::drawPosition(QPainter& painter)
 void VectorMapView::resizeEvent(QResizeEvent*)
 {
     m_viewport.setSize(size());
+    m_search->setArea(rect().adjusted(Margin, Margin, -Margin, -Margin));
 }
 
 void VectorMapView::wheelEvent(QWheelEvent* event)

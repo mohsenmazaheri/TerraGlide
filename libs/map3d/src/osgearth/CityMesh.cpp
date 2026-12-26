@@ -115,11 +115,13 @@ osg::Vec3 at(const QPointF& p, double z)
     return {static_cast<float>(p.x()), static_cast<float>(p.y()), static_cast<float>(z)};
 }
 
-void addWalls(Mesh& mesh, const QPolygonF& ring, double ground, double heightM, const Rgb& color,
+/// Walls from `fromM` (0: from the foundation) up to `heightM` above the ground.
+void addWalls(Mesh& mesh, const QPolygonF& ring, double ground, double fromM, double heightM, const Rgb& color,
               std::uint8_t surface)
 {
     const double floors = std::max(1.0, std::round(heightM / FloorM));
-    const auto below = static_cast<float>(-FoundationM / FloorM);
+    const double start = fromM > 0.0 ? fromM : -FoundationM;
+    const auto below = static_cast<float>(fromM > 0.0 ? std::round(start / FloorM) : start / FloorM);
     for (qsizetype i = 0; i < ring.size(); ++i) {
         const QPointF& a = ring[i];
         const QPointF& b = ring[(i + 1) % ring.size()];
@@ -134,9 +136,9 @@ void addWalls(Mesh& mesh, const QPolygonF& ring, double ground, double heightM, 
             static_cast<float>(length < 2.2 ? 0.0 : std::max(1.0, std::round(length / WindowM)));
         const std::uint8_t kind = windows > 0.0F ? surface : Plain;
         const auto high = static_cast<float>(heightM);
-        const auto low = static_cast<float>(-FoundationM);
-        const unsigned v0 = mesh.vertex(at(a, ground - FoundationM), bottom, kind, {0.0F, below, low});
-        const unsigned v1 = mesh.vertex(at(b, ground - FoundationM), bottom, kind, {windows, below, low});
+        const auto low = static_cast<float>(start);
+        const unsigned v0 = mesh.vertex(at(a, ground + start), bottom, kind, {0.0F, below, low});
+        const unsigned v1 = mesh.vertex(at(b, ground + start), bottom, kind, {windows, below, low});
         const unsigned v2 =
             mesh.vertex(at(b, ground + heightM), top, kind, {windows, static_cast<float>(floors), high});
         const unsigned v3 =
@@ -146,9 +148,11 @@ void addWalls(Mesh& mesh, const QPolygonF& ring, double ground, double heightM, 
     }
 }
 
-void addFlatRoof(Mesh& mesh, const CityBuilding& building, double ground, double heightM, const Rgb& color)
+/// The flat roof, or with `underside` the bottom of a part that stands out over the one below.
+void addFlatRoof(Mesh& mesh, const CityBuilding& building, double ground, double heightM, const Rgb& color,
+                 bool underside = false)
 {
-    const Rgb lit = scaled(color, Mesh::light({0.0F, 0.0F, 1.0F}));
+    const Rgb lit = scaled(color, Mesh::light({0.0F, 0.0F, underside ? -1.0F : 1.0F}));
     const osg::Vec3 detail(0.0F, 0.0F, static_cast<float>(heightM));
     unsigned first = 0;
     bool any = false;
@@ -166,8 +170,8 @@ void addFlatRoof(Mesh& mesh, const CityBuilding& building, double ground, double
         add(hole);
     for (qsizetype i = 0; i + 2 < triangles.size(); i += 3)
         mesh.triangle(first + static_cast<unsigned>(triangles[i]),
-                      first + static_cast<unsigned>(triangles[i + 1]),
-                      first + static_cast<unsigned>(triangles[i + 2]));
+                      first + static_cast<unsigned>(triangles[i + (underside ? 2 : 1)]),
+                      first + static_cast<unsigned>(triangles[i + (underside ? 1 : 2)]));
 }
 
 /// Stair heads, tanks and machines that make a flat roof look like a roof.
@@ -283,20 +287,25 @@ osg::ref_ptr<osg::Geometry> CityMesh::buildings(const CityTile& tile, const City
     static constexpr std::array<Rgb, 6> PitchedRoofs{Rgb{0.60F, 0.30F, 0.22F}, Rgb{0.66F, 0.38F, 0.28F},
                                                      Rgb{0.50F, 0.33F, 0.27F}, Rgb{0.56F, 0.57F, 0.59F},
                                                      Rgb{0.45F, 0.52F, 0.50F}, Rgb{0.64F, 0.61F, 0.56F}};
+    static constexpr Rgb Concrete{0.80F, 0.79F, 0.76F};
     Mesh mesh;
     for (const CityBuilding& building : tile.buildings) {
         const auto ground = baseHeight(tile, building, heights);
         if (!ground)
             continue;
         CityRandom random(building.seed ^ 0x5BD1E995U);
-        const Rgb wall =
+        const Rgb painted =
             scaled(fromArgb(style.walls[random.integer(0, static_cast<int>(style.walls.size()) - 1)]),
                    random.real(0.90, 1.06));
-        const bool tower = building.heightM > GlassTowerM && random.real() < 0.6;
-        const std::uint8_t surface = building.heightM < 2.7 ? Plain : tower ? Glass : Windows;
-        addWalls(mesh, building.outline, *ground, building.heightM, wall, surface);
+        const Rgb wall = building.bareShaft ? Concrete : painted;
+        const bool tower = building.heightM > GlassTowerM && (random.real() < 0.6 || building.fromM > GlassTowerM);
+        const bool blank = building.bareShaft || building.heightM - building.fromM < 2.7;
+        const std::uint8_t surface = blank ? Plain : tower ? Glass : Windows;
+        addWalls(mesh, building.outline, *ground, building.fromM, building.heightM, wall, surface);
         for (const QPolygonF& hole : building.holes)
-            addWalls(mesh, hole, *ground, building.heightM, wall, surface);
+            addWalls(mesh, hole, *ground, building.fromM, building.heightM, wall, surface);
+        if (building.fromM > 0.0)
+            addFlatRoof(mesh, building, *ground, building.fromM, wall, true);
 
         const double area = building.box.width() * building.box.height();
         if (building.holes.isEmpty() && building.heightM < 11.0 && area < 420.0 && area > 40.0 &&
@@ -307,7 +316,7 @@ osg::ref_ptr<osg::Geometry> CityMesh::buildings(const CityTile& tile, const City
         const Rgb roof =
             scaled(FlatRoofs[static_cast<size_t>(random.integer(0, 4))], random.real(0.92, 1.12));
         addFlatRoof(mesh, building, *ground, building.heightM, roof);
-        if (building.heightM > 8.0 && area > 90.0)
+        if (building.heightM > 8.0 && area > 90.0 && building.fromM == 0.0 && !building.bareShaft)
             addRoofDetails(mesh, building, *ground, random, wall);
     }
     return mesh.finish();

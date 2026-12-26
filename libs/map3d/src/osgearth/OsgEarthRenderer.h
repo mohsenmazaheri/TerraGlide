@@ -48,6 +48,7 @@ public:
     void loadCatalog(const DataCatalog& catalog) override;
     void setState(const SimulationState& state) override;
     void setLabelLanguage(const QString& code) override;
+    void setMarkedPlace(const std::optional<Place>& place) override;
     [[nodiscard]] std::optional<double> groundHeight(const GeoPoint& point) const override;
     [[nodiscard]] std::optional<double> roofHeight(const GeoPoint& point) const override;
     [[nodiscard]] const CityScene& city() const { return m_city; }
@@ -74,6 +75,7 @@ private:
     void applyMap();
     void updateCamera();
     void updateLabels();
+    void ground(Label& label) const;
     void logFrameRate();
     [[nodiscard]] bool isBehindTerrain(const GeoPoint& eye, const GeoPoint& place) const;
     void setProjection(int width, int height);
@@ -89,6 +91,7 @@ private:
     CityScene m_city;
     PlaceOverlay* m_overlay = nullptr;
     QList<Label> m_labels;
+    std::optional<Label> m_marked;
     QString m_language = QStringLiteral("en");
     std::optional<SimulationState> m_state;
     CameraRig m_rig;

@@ -23,6 +23,33 @@ void PlaceOverlay::setMarks(QList<PlaceMark> marks)
     update();
 }
 
+/// A tall pin that stands out from the buildings around it.
+void PlaceOverlay::paintPin(QPainter& painter, LabelPlacer& placer, const PlaceMark& mark)
+{
+    constexpr double Height = 74.0;
+    const QColor accent(0xFF, 0x6B, 0x35);
+    QFont font = this->font();
+    font.setPixelSize(16);
+    font.setBold(true);
+    const QSizeF size = m_text.size(font, mark.text);
+    const QPointF top = mark.at - QPointF(0, Height);
+    const QRectF box(top.x() - size.width() / 2 - 10, top.y() - size.height() - 6, size.width() + 20, size.height() + 6);
+    placer.place(box, 4.0);
+    painter.setOpacity(1.0);
+    painter.setPen(QPen(QColor(18, 26, 38, 150), 5.0, Qt::SolidLine, Qt::RoundCap));
+    painter.drawLine(mark.at, top);
+    painter.setPen(QPen(accent, 2.6, Qt::SolidLine, Qt::RoundCap));
+    painter.drawLine(mark.at, top);
+    painter.setPen(QPen(Qt::white, 1.6));
+    painter.setBrush(accent);
+    painter.drawEllipse(mark.at, 4.5, 4.5);
+    painter.setPen(Qt::NoPen);
+    painter.drawRoundedRect(box, 7, 7);
+    painter.setFont(font);
+    painter.setPen(QColor(0x1B, 0x12, 0x0C));
+    painter.drawText(box, Qt::AlignCenter, mark.text);
+}
+
 void PlaceOverlay::paintEvent(QPaintEvent*)
 {
     constexpr double PoleHeight = 26.0;
@@ -35,6 +62,10 @@ void PlaceOverlay::paintEvent(QPaintEvent*)
 
     QFont font = this->font();
     for (const PlaceMark& mark : m_marks) {
+        if (mark.marked) {
+            paintPin(painter, placer, mark);
+            continue;
+        }
         font.setPixelSize(mark.major ? 17 : mark.peak ? 14 : 13);
         font.setBold(mark.major || mark.peak);
         const QString text = mark.peak ? QStringLiteral("▲ ") + mark.text : mark.text;

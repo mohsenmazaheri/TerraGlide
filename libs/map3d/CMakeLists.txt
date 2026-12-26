@@ -36,11 +36,12 @@ tg_add_library(map3d
     DEPENDS
         TerraGlide::sim
         TerraGlide::data
+        TerraGlide::tiles
         Qt6::Widgets)
 target_include_directories(tg_map3d PRIVATE src)
 
 if(TG_HAVE_OSGEARTH)
-    target_link_libraries(tg_map3d PRIVATE TerraGlide::city TerraGlide::tiles osgEarth::osgEarth GDAL::GDAL Qt6::OpenGL Qt6::OpenGLWidgets)
+    target_link_libraries(tg_map3d PRIVATE TerraGlide::city osgEarth::osgEarth GDAL::GDAL Qt6::OpenGL Qt6::OpenGLWidgets)
     target_compile_definitions(tg_map3d PRIVATE TG_HAVE_OSGEARTH=1)
     # Lets tests reach the osgEarth internals (EarthMapBuilder) without making them public API.
     target_include_directories(tg_map3d INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>)

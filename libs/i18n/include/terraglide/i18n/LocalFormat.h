@@ -22,6 +22,7 @@ public:
     [[nodiscard]] QString latitude(double degrees) const;  ///< "35.69970° N"
     [[nodiscard]] QString longitude(double degrees) const; ///< "51.33800° E"
     [[nodiscard]] QString altitude(double metres) const;   ///< "2,500 m"
+    [[nodiscard]] QString distance(double metres) const;   ///< "850 m", "3.4 km"
     [[nodiscard]] QString speed(double metresPerSecond) const; ///< "360 km/h"
     [[nodiscard]] QString verticalSpeed(double metresPerSecond) const; ///< "+1.5 m/s"
     [[nodiscard]] QString heading(double degrees) const;   ///< "045°"

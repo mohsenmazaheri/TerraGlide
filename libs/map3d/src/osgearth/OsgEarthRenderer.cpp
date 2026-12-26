@@ -103,6 +103,7 @@ void OsgEarthRenderer::loadCatalog(const DataCatalog& catalog)
     m_heights->load(catalog);
     m_city.load(city, m_heights);
     m_labels.clear();
+    m_marked.reset();
     m_nextVisibilityCheck = 0;
     for (const DataLayer& layer : catalog.layersOf(LayerKind::VectorTiles)) {
         MbtilesReader tiles;
@@ -133,6 +134,22 @@ void OsgEarthRenderer::setState(const SimulationState& state)
 void OsgEarthRenderer::setLabelLanguage(const QString& code)
 {
     m_language = code;
+}
+
+void OsgEarthRenderer::setMarkedPlace(const std::optional<Place>& place)
+{
+    m_marked.reset();
+    if (!place)
+        return;
+    m_marked = Label{*place, {}, false, false};
+    ground(*m_marked);
+}
+
+void OsgEarthRenderer::ground(Label& label) const
+{
+    label.place.position.altitudeM = groundHeight(label.place.position).value_or(0.0);
+    label.world = toOsg(Wgs84::toEcef(label.place.position));
+    label.grounded = true;
 }
 
 std::optional<double> OsgEarthRenderer::groundHeight(const GeoPoint& point) const
@@ -315,32 +332,38 @@ void OsgEarthRenderer::updateLabels()
         const double range = label.place.kind == Place::Kind::District ? DistrictRangeM : PeakRangeM;
         if (Wgs84::chordDistanceM(eyePoint, label.place.position) > range * 1.15)
             continue;
-        if (!label.grounded) {
-            label.place.position.altitudeM = groundHeight(label.place.position).value_or(0.0);
-            label.world = toOsg(Wgs84::toEcef(label.place.position));
-            label.grounded = true;
-        }
+        if (!label.grounded)
+            ground(label);
         label.hidden = isBehindTerrain(eyePoint, label.place.position);
         ++checks;
     }
 
     QList<PlaceMark> marks;
-    for (const Label& label : m_labels) {
-        if (!label.grounded || label.hidden)
-            continue;
+    const auto add = [&](const Label& label, bool marked) {
         const double distance = (label.world - eye).length();
-        if (distance > (label.place.kind == Place::Kind::District ? DistrictRangeM : PeakRangeM))
-            continue;
         const osg::Vec4d clip = osg::Vec4d(label.world, 1.0) * toClip;
         if (clip.w() <= 0.0 || std::abs(clip.x()) > clip.w() || std::abs(clip.y()) > clip.w())
-            continue;
+            return;
         PlaceMark mark;
         mark.at = {(clip.x() / clip.w() + 1.0) / 2.0 * width(), (1.0 - clip.y() / clip.w()) / 2.0 * height()};
         mark.text = label.place.name.text(m_language);
         mark.distanceM = distance;
         mark.major = label.place.kind == Place::Kind::City || label.place.kind == Place::Kind::Town;
         mark.peak = label.place.kind == Place::Kind::Peak;
+        mark.marked = marked;
         marks.append(mark);
+    };
+    if (m_marked)
+        add(*m_marked, true);
+    for (const Label& label : m_labels) {
+        if (!label.grounded || label.hidden)
+            continue;
+        if ((label.world - eye).length() > (label.place.kind == Place::Kind::District ? DistrictRangeM : PeakRangeM))
+            continue;
+        if (m_marked && label.place.position.latitudeDeg == m_marked->place.position.latitudeDeg &&
+            label.place.position.longitudeDeg == m_marked->place.position.longitudeDeg)
+            continue; // already there, with a pin
+        add(label, false);
     }
     m_overlay->setMarks(marks);
 }

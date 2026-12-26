@@ -4,6 +4,7 @@
 #include "GoToDialog.h"
 #include "MainWindow.h"
 
+#include "terraglide/geocore/Geodesy.h"
 #include "terraglide/ui/MapSimWidget.h"
 
 #include <QApplication>
@@ -86,6 +87,20 @@ private slots:
         QVERIFY(window.mapSim()->state().position.latitudeDeg > 39.0);
         QVERIFY(!window.showMap(QStringLiteral("atlantis")));
         QCOMPARE(spy.count(), 2);
+    }
+
+    void startsAtTheLandmarks()
+    {
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QDir::tempPath());
+        for (const auto& [map, landmark] : {std::pair{"yerevan", GeoPoint{40.1915, 44.5156, 0.0}},    // the Cascade
+                                            std::pair{"tehran", GeoPoint{35.7447, 51.3753, 0.0}}}) { // Milad Tower
+            QVERIFY(window.showMap(QLatin1String(map)));
+            GeoPoint start = window.mapSim()->state().position;
+            start.altitudeM = 0.0;
+            QVERIFY(Wgs84::chordDistanceM(start, landmark) < 900.0);
+        }
     }
 
     void translatesTheWindow()

@@ -97,12 +97,20 @@ double heightOf(const HeightHint& hint, const CityStyle& style, CityRandom& rand
     return random.real(7.0, 14.0); // halls, stations, shopping centres
 }
 
-void readBuildings(CityTile& tile, const TileLayer& layer, const CityStyle& style, const ToMetres& toMetres)
+/// `parts`: reads the parts of landmarks with their exact heights instead of whole buildings.
+QList<CityBuilding> readBuildings(const CityTile& tile, const TileLayer& layer, const CityStyle& style,
+                                  const ToMetres& toMetres, bool parts)
 {
+    QList<CityBuilding> result;
     const QRectF own(-tile.sizeM.width() / 2.0, -tile.sizeM.height() / 2.0, tile.sizeM.width(),
                      tile.sizeM.height());
     for (const TileFeature& feature : layer.features) {
-        if (feature.type != GeometryType::Polygon || feature.tag("kind") == QLatin1String("building_part"))
+        if (feature.type != GeometryType::Polygon ||
+            (feature.tag("kind") == QLatin1String("building_part")) != parts)
+            continue;
+        const double top = feature.tags.value(QStringLiteral("height")).toDouble();
+        const double bottom = feature.tags.value(QStringLiteral("min_height")).toDouble();
+        if (parts && top <= std::max(bottom, 0.0))
             continue;
         std::optional<CityBuilding> current;
         const auto finish = [&] {
@@ -114,12 +122,13 @@ void readBuildings(CityTile& tile, const TileLayer& layer, const CityStyle& styl
                 middle.y() >= own.bottom())
                 return;
             const HeightHint hint{signedArea(current->outline), feature.tag("kind_detail"),
-                                  feature.tags.value(QStringLiteral("height")).toDouble()};
+                                  top};
             current->seed = static_cast<std::uint32_t>(
                 qHashMulti(17, tile.id.x, tile.id.y, qRound(middle.x() * 4.0), qRound(middle.y() * 4.0)));
             CityRandom random(current->seed);
-            current->heightM = heightOf(hint, style, random);
-            tile.buildings.append(*current);
+            current->heightM = parts ? std::min(top, 900.0) : heightOf(hint, style, random);
+            current->fromM = parts ? std::max(bottom, 0.0) : 0.0;
+            result.append(*current);
         };
         for (const QPolygonF& part : feature.parts) {
             QPolygonF ring = toMetres(part);
@@ -142,6 +151,34 @@ void readBuildings(CityTile& tile, const TileLayer& layer, const CityStyle& styl
         }
         finish();
     }
+    return result;
+}
+
+/// Puts the parts of landmarks in the place of the plain blocks that stand for them.
+void addParts(CityTile& tile, QList<CityBuilding> parts)
+{
+    constexpr double SamePlaceM = 4.0;
+    constexpr double VeryTallM = 150.0;
+    constexpr double WidestShaftM = 35.0;
+    for (qsizetype i = 0; i < parts.size(); ++i) {
+        double top = 0.0;
+        for (qsizetype j = parts.size(); j-- > 0;) {
+            if (QLineF(parts[i].box.center(), parts[j].box.center()).length() > SamePlaceM)
+                continue;
+            parts[i].seed = parts[j].seed; // one colour from the bottom to the top
+            top = std::max(top, parts[j].heightM);
+        }
+        parts[i].bareShaft = top > VeryTallM && parts[i].box.width() < WidestShaftM;
+    }
+    const auto isReplaced = [&parts](const CityBuilding& building) {
+        const double area = signedArea(building.outline);
+        return std::any_of(parts.begin(), parts.end(), [&](const CityBuilding& part) {
+            return building.outline.containsPoint(part.box.center(), Qt::OddEvenFill) &&
+                   signedArea(part.outline) > area * 0.5;
+        });
+    };
+    tile.buildings.removeIf(isReplaced);
+    tile.buildings.append(parts);
 }
 
 std::optional<CityArea::Kind> areaKind(const QString& kind)
@@ -389,7 +426,9 @@ CityTile CityTile::build(const TileId& id, const VectorTile& basemap, const Vect
     const ToMetres toMetres(tile.sizeM);
     const QString name = QStringLiteral("buildings");
     if (const TileLayer* layer = buildings ? buildings->layer(name) : basemap.layer(name))
-        readBuildings(tile, *layer, style, toMetres);
+        tile.buildings = readBuildings(tile, *layer, style, toMetres, false);
+    if (const TileLayer* layer = basemap.layer(name))
+        addParts(tile, readBuildings(tile, *layer, style, toMetres, true));
     readAreas(tile, basemap, toMetres);
     readRoads(tile, basemap, toMetres);
     plantTrees(tile);

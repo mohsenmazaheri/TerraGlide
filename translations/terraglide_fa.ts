@@ -43,8 +43,8 @@
         <translation>صفحه‌کلید</translation>
     </message>
     <message>
-        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;گردش به چپ و راست&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کاهش و افزایش ارتفاع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;اوج گرفتن تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کم کردن ارتفاع تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تندتر و کندتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;توقف و ادامه&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;بازگشت به نقطه شروع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 تا F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تغییر دوربین&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+        <source>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Turn left and right&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Dive and climb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Climb while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Descend while held&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Faster and slower&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Pause and continue&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Search for a place&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Back to the start&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 to F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Change the camera&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation>&lt;table cellspacing=&apos;8&apos;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;← →&lt;/b&gt;&lt;/td&gt;&lt;td&gt;گردش به چپ و راست&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;↑ ↓&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کاهش و افزایش ارتفاع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Up, W&lt;/b&gt;&lt;/td&gt;&lt;td&gt;اوج گرفتن تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Page Down, S&lt;/b&gt;&lt;/td&gt;&lt;td&gt;کم کردن ارتفاع تا وقتی نگه دارید&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;+ −&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تندتر و کندتر&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Space&lt;/b&gt;&lt;/td&gt;&lt;td&gt;توقف و ادامه&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Ctrl+F&lt;/b&gt;&lt;/td&gt;&lt;td&gt;جستجوی مکان&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Home&lt;/b&gt;&lt;/td&gt;&lt;td&gt;بازگشت به نقطه شروع&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;F1 تا F4&lt;/b&gt;&lt;/td&gt;&lt;td&gt;تغییر دوربین&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>Close</source>
@@ -77,6 +77,10 @@
     <message>
         <source>&amp;Go to a GPS position…</source>
         <translation>&amp;رفتن به موقعیت GPS…</translation>
+    </message>
+    <message>
+        <source>&amp;Search for a place…</source>
+        <translation>&amp;جستجوی مکان…</translation>
     </message>
     <message>
         <source>&amp;Restart</source>
@@ -246,6 +250,10 @@
         <translation>%1 متر</translation>
     </message>
     <message>
+        <source>%1 km</source>
+        <translation>%1 کیلومتر</translation>
+    </message>
+    <message>
         <source>%1 km/h</source>
         <extracomment>Speed in kilometres per hour</extracomment>
         <translation>%1 کیلومتر/ساعت</translation>
@@ -276,6 +284,93 @@
     <message>
         <source>Behind</source>
         <translation>پشت سر</translation>
+    </message>
+</context>
+<context>
+    <name>TerraGlide::PlaceSearch</name>
+    <message>
+        <source>The map is still loading…</source>
+        <translation>نقشه هنوز در حال بارگذاری است…</translation>
+    </message>
+    <message>
+        <source>No place found</source>
+        <translation>مکانی پیدا نشد</translation>
+    </message>
+    <message>
+        <source>Search for a place</source>
+        <translation>جستجوی مکان</translation>
+    </message>
+    <message>
+        <source>Town</source>
+        <translation>شهر</translation>
+    </message>
+    <message>
+        <source>District</source>
+        <translation>محله</translation>
+    </message>
+    <message>
+        <source>Mountain</source>
+        <translation>کوه</translation>
+    </message>
+    <message>
+        <source>Sight</source>
+        <translation>دیدنی</translation>
+    </message>
+    <message>
+        <source>Park</source>
+        <translation>پارک</translation>
+    </message>
+    <message>
+        <source>Street</source>
+        <translation>خیابان</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>ایستگاه</translation>
+    </message>
+    <message>
+        <source>Culture</source>
+        <translation>فرهنگی</translation>
+    </message>
+    <message>
+        <source>Education</source>
+        <translation>آموزشی</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>درمانی</translation>
+    </message>
+    <message>
+        <source>Hotel</source>
+        <translation>هتل</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>خوراک و نوشیدنی</translation>
+    </message>
+    <message>
+        <source>Shop</source>
+        <translation>فروشگاه</translation>
+    </message>
+    <message>
+        <source>Place of worship</source>
+        <translation>عبادتگاه</translation>
+    </message>
+    <message>
+        <source>Sport</source>
+        <translation>ورزشی</translation>
+    </message>
+    <message>
+        <source>Office</source>
+        <translation>اداری</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>مسکونی</translation>
+    </message>
+    <message>
+        <source>Water</source>
+        <translation>آب</translation>
     </message>
 </context>
 <context>

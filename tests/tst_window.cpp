@@ -11,6 +11,9 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QImageWriter>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QOpenGLWidget>
 #include <QPushButton>
 #include <QSlider>
@@ -140,6 +143,115 @@ private slots:
 
         window.resize(1000, 700);
         QVERIFY(showsTheMap(view));
+    }
+
+    /// Searching by typing, in every script; the field gives the keyboard back afterwards.
+    void searchesForPlaces()
+    {
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QStringLiteral(TG_SOURCE_DIR "/data"));
+        FlightController& flight = window.mapSim()->controller();
+        QWidget* view = window.mapSim()->mapRenderer()->widget();
+        QVERIFY(window.showMap(QStringLiteral("yerevan")));
+        window.show();
+        flight.start();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        struct Search
+        {
+            const char* map;
+            Language language;
+            QString typed;
+            GeoPoint place;
+        };
+        for (const Search& search : {Search{"yerevan", Language::English, QStringLiteral("matenadaran"), {40.1920, 44.5211, 0.0}},
+                                     Search{"yerevan", Language::Persian, QStringLiteral("کاسکاد"), {40.1915, 44.5156, 0.0}},
+                                     Search{"tehran", Language::Persian, QStringLiteral("برج آزادی"), {35.6997, 51.3381, 0.0}},
+                                     Search{"tehran", Language::Armenian, QStringLiteral("milad"), {35.7447, 51.3753, 0.0}}}) {
+            if (window.currentMap() != QLatin1String(search.map))
+                QVERIFY(window.showMap(QLatin1String(search.map)));
+            QVERIFY(languages.setLanguage(search.language));
+            window.mapSim()->startSearch();
+            auto* field = window.findChild<QLineEdit*>(QStringLiteral("placeSearch"));
+            QTRY_VERIFY(field->hasFocus());
+            for (const QChar letter : search.typed) // keyClicks() only knows ASCII
+                QTest::sendKeyEvent(QTest::Click, field, Qt::Key_unknown, QString(letter), Qt::NoModifier);
+            auto* list = window.findChild<QListWidget*>(QStringLiteral("placeMatches"));
+            QTRY_VERIFY_WITH_TIMEOUT(list->isVisible() && list->currentRow() == 0, 8000);
+            QTest::keyClick(field, Qt::Key_Return);
+            GeoPoint here = flight.state().position;
+            here.altitudeM = 0.0;
+            QVERIFY(Wgs84::chordDistanceM(here, search.place) < 1800.0);
+            QVERIFY(!field->hasFocus());
+            QVERIFY(showsTheMap(view));
+        }
+    }
+
+    /// The pictures of the guides, in all languages: TG_PICTURES=docs/images bash tools/dev.sh window-test takesPictures
+    void takesPictures()
+    {
+        const QString folder = qEnvironmentVariable("TG_PICTURES");
+        if (folder.isEmpty())
+            QSKIP("TG_PICTURES names no folder");
+        LanguageManager languages;
+        MainWindow window(languages);
+        window.loadMaps(QStringLiteral(TG_SOURCE_DIR "/data"));
+        QWidget* view = window.mapSim()->mapRenderer()->widget();
+        window.showMaximized();
+        window.mapSim()->controller().start();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        const auto save = [&](const char* name, Language language) {
+            QImageWriter writer(QStringLiteral("%1/%2-%3.jpg").arg(folder, QLatin1String(name), LanguageManager::code(language)));
+            writer.setQuality(86);
+            writer.setOptimizedWrite(true);
+            writer.setProgressiveScanWrite(true);
+            return writer.write(window.grab().toImage().scaledToWidth(1600, Qt::SmoothTransformation));
+        };
+        auto* field = window.findChild<QLineEdit*>(QStringLiteral("placeSearch"));
+        auto* list = window.findChild<QListWidget*>(QStringLiteral("placeMatches"));
+        const auto type = [&](const QString& text) {
+            window.mapSim()->startSearch();
+            for (const QChar letter : text)
+                QTest::sendKeyEvent(QTest::Click, field, Qt::Key_unknown, QString(letter), Qt::NoModifier);
+            return QTest::qWaitFor([&] { return list->isVisible() && list->currentRow() == 0; }, 8000);
+        };
+        constexpr int AllStreetsMs = 14000; // the sharpest pictures of the ground come last
+
+        for (const char* map : {"yerevan", "tehran"}) {
+            QVERIFY(window.showMap(QLatin1String(map)));
+            QVERIFY(showsTheMap(view));
+            QTest::qWait(AllStreetsMs);
+            for (const Language language : LanguageManager::all()) {
+                QVERIFY(languages.setLanguage(language));
+                window.mapSim()->restart();
+                QTest::qWait(2500);
+                QVERIFY(save(map, language));
+            }
+        }
+
+        // Republic Square has a name in every language of the program.
+        QVERIFY(window.showMap(QStringLiteral("yerevan")));
+        bool first = true;
+        for (const auto& [language, name, begin] :
+             {std::tuple{Language::English, QStringLiteral("Republic Square"), QStringLiteral("repub")},
+              std::tuple{Language::Armenian, QStringLiteral("Հանրապետության հրապարակ"), QStringLiteral("հանրապ")},
+              std::tuple{Language::Persian, QStringLiteral("میدان جمهوری"), QStringLiteral("جمهوری")}}) {
+            QVERIFY(languages.setLanguage(language));
+            window.mapSim()->restart();
+            QTest::qWait(300);
+            QVERIFY(type(name));
+            QTest::keyClick(field, Qt::Key_Return);
+            QTest::qWait(first ? AllStreetsMs : 2500);
+            window.mapSim()->restart(); // it flew on while the map was loading
+            QVERIFY(type(name));
+            QTest::keyClick(field, Qt::Key_Return);
+            QTest::qWait(1500);
+            QVERIFY(type(begin));
+            QTest::qWait(1500);
+            QVERIFY(save("search", language));
+            QTest::keyClick(field, Qt::Key_Escape);
+            first = false;
+        }
     }
 };
 
