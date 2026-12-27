@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mohsen Mazaheri. All rights reserved.
 # SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #
-# Windows: collects the program, its libraries and the maps in dist/ParagliderSimulator/, a folder that
+# Windows: collects the program, its libraries and the map of Yerevan in dist/ParagliderSimulator/, a folder that
 # runs with a double-click on ParagliderSimulator.exe and can be copied to another computer. --zip also packs it
 # into dist/ParagliderSimulator-<version>-windows-x64.zip for a release.
 #
@@ -18,11 +18,12 @@ native() { cygpath -m "$1"; }
 
 bash "$ROOT/tools/dev.sh" cmake --build --preset dev --target terraglide_demo tg_no_spatialite
 rm -rf "$OUT"
-mkdir -p "$OUT/plugins/platforms" "$OUT/plugins/sqldrivers" "$OUT/osgPlugins-3.6.5" "$OUT/share" "$OUT/data" "$OUT/licenses"
+mkdir -p "$OUT/plugins/platforms" "$OUT/plugins/sqldrivers" "$OUT/plugins/tls" "$OUT/osgPlugins-3.6.5" "$OUT/share" "$OUT/data" "$OUT/licenses"
 
 cp "$ROOT/build/dev/ParagliderSimulator.exe" "$OUT/"
 cp "$LIB/lib/qt6/plugins/platforms/qwindows.dll" "$OUT/plugins/platforms/"
 cp "$LIB/lib/qt6/plugins/sqldrivers/qsqlite.dll" "$OUT/plugins/sqldrivers/"
+cp "$LIB/lib/qt6/plugins/tls/qschannelbackend.dll" "$OUT/plugins/tls/" # https with the certificates of Windows
 cp "$ROOT/build/dev/packaging/spatialite.dll" "$OUT/"
 printf '[Paths]\nPrefix = .\nPlugins = plugins\n' > "$OUT/qt.conf"
 cp "$LIB"/bin/osgPlugins-3.6.5/osgdb_{earth,stbdxt,osgearth_engine_rex,osgearth_vdatum_egm96,osgearth_vdatum_egm2008}.dll \
@@ -32,9 +33,9 @@ cp -r "$LIB/share/proj" "$LIB/share/gdal" "$OUT/share/"
 "$LIB/bin/cmake.exe" -DOUT="$(native "$OUT")" "-DSEARCH=$(native "$LIB/bin");$(native "$ENV_DIR")" \
   -P "$(native "$ROOT/cmake/CopyRuntimeDependencies.cmake")"
 
-for city in "$ROOT"/data/demo-*; do
-  [[ -s "$city/basemap.mbtiles" ]] && cp -r "$city" "$OUT/data/"
-done
+# Only Yerevan, to keep the download small; people add other cities in the program.
+[[ -s "$ROOT/data/demo-yerevan/basemap.mbtiles" ]] || { echo "no map of Yerevan: run tools/fetch-demo-data.sh" >&2; exit 2; }
+cp -r "$ROOT/data/demo-yerevan" "$OUT/data/"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_NOTICES.md" "$ROOT"/resources/fonts/OFL-*.txt "$ROOT/packaging/GPL-3.0.txt" \
    "$OUT/licenses/"
 mkdir -p "$OUT/licenses/osgearth"

@@ -5,13 +5,12 @@
 #include "terraglide/geocore/GeoBounds.h"
 #include "terraglide/geocore/GeoPoint.h"
 
+#include <optional>
 #include <QDir>
 #include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
-
-#include <optional>
 
 namespace TerraGlide {
 
@@ -32,7 +31,7 @@ struct DataLayer
     QString absolutePath;  ///< resolved against the data root
     QString verticalDatum; ///< elevation only, e.g. "EGM2008"
     QString attribution;
-    bool exists = false;   ///< whether the file was there when the catalog was loaded
+    bool exists = false; ///< whether the file was there when the catalog was loaded
 };
 
 /// What the houses of a city look like where the map does not say it.
@@ -42,7 +41,8 @@ struct CityStyle
     int lowFloorsMax = 3;
     int highFloorsMin = 3; ///< blocks
     int highFloorsMax = 6;
-    double pitchedRoofs = 0.3;  ///< share of the small houses with a pitched roof, 0 to 1
+    double pitchedRoofs = 0.3; ///< share of the small houses with a pitched roof, 0 to 1
+    bool inventHouses = false; ///< fills streets without any mapped houses with made-up ones
     /// Colours of the walls, 0xAARRGGBB.
     QList<quint32> walls{0xFFD8CDBBU, 0xFFCFC4B4U, 0xFFE2DACBU, 0xFFBFB6AAU};
 };

@@ -7,10 +7,18 @@ add_library(tg_demo_shell STATIC
     MainWindow.h
     DemoOptions.cpp
     DemoOptions.h
+    AddMapDialog.cpp
+    AddMapDialog.h
+    DownloadDialog.cpp
+    DownloadDialog.h
     GoToDialog.cpp
-    GoToDialog.h)
+    GoToDialog.h
+    ManageMapsDialog.cpp
+    ManageMapsDialog.h
+    MapText.cpp
+    MapText.h)
 target_include_directories(tg_demo_shell PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(tg_demo_shell PUBLIC TerraGlide::ui TerraGlide::i18n Qt6::Widgets)
+target_link_libraries(tg_demo_shell PUBLIC TerraGlide::ui TerraGlide::i18n TerraGlide::maps Qt6::Widgets)
 target_compile_definitions(tg_demo_shell PUBLIC TG_VERSION="${PROJECT_VERSION}")
 tg_set_warnings(tg_demo_shell)
 

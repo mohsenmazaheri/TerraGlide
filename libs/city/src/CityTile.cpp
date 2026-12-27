@@ -6,6 +6,7 @@
 #include "terraglide/tiles/WebMercator.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <optional>
@@ -121,8 +122,7 @@ QList<CityBuilding> readBuildings(const CityTile& tile, const TileLayer& layer, 
             if (middle.x() < own.left() || middle.x() >= own.right() || middle.y() < own.top() ||
                 middle.y() >= own.bottom())
                 return;
-            const HeightHint hint{signedArea(current->outline), feature.tag("kind_detail"),
-                                  top};
+            const HeightHint hint{signedArea(current->outline), feature.tag("kind_detail"), top};
             current->seed = static_cast<std::uint32_t>(
                 qHashMulti(17, tile.id.x, tile.id.y, qRound(middle.x() * 4.0), qRound(middle.y() * 4.0)));
             CityRandom random(current->seed);
@@ -330,6 +330,114 @@ QImage occupiedGround(const CityTile& tile, const QTransform& toMask)
     return mask;
 }
 
+/// Many cities have streets but hardly any houses on the free maps. Where a neighbourhood with streets has
+/// none, rows of plain houses go along them.
+void inventHouses(CityTile& tile, const CityStyle& style)
+{
+    constexpr int Cells = 7;            // per side: blocks of about 130 m
+    constexpr double BuiltShare = 0.05; // mapped well enough from here on
+    constexpr double StreetsM = 110.0;  // less is a road through open land
+    constexpr double StepM = 10.0;
+    const double width = tile.sizeM.width();
+    const double height = tile.sizeM.height();
+    const auto cellOf = [&](const QPointF& at) {
+        const int column = std::clamp(static_cast<int>((at.x() / width + 0.5) * Cells), 0, Cells - 1);
+        const int row = std::clamp(static_cast<int>((at.y() / height + 0.5) * Cells), 0, Cells - 1);
+        return static_cast<size_t>(row * Cells + column);
+    };
+    const QRectF own(-width / 2.0, -height / 2.0, width, height);
+    std::array<double, static_cast<size_t>(Cells * Cells)> built{};
+    std::array<double, static_cast<size_t>(Cells * Cells)> streets{};
+    for (const CityBuilding& building : tile.buildings)
+        built[cellOf(building.box.center())] += signedArea(building.outline);
+    const auto hasHouses = [](const CityRoad& road) {
+        return road.kind == CityRoad::Kind::Street || road.kind == CityRoad::Kind::Service;
+    };
+    for (const CityRoad& road : tile.roads) {
+        if (!hasHouses(road))
+            continue;
+        for (const QPolygonF& line : road.lines) {
+            for (qsizetype i = 1; i < line.size(); ++i) {
+                const QLineF piece(line[i - 1], line[i]);
+                const int steps = std::max(1, static_cast<int>(piece.length() / StepM));
+                for (int step = 0; step < steps; ++step) {
+                    const QPointF at = piece.pointAt((step + 0.5) / steps);
+                    if (own.contains(at))
+                        streets[cellOf(at)] += piece.length() / steps;
+                }
+            }
+        }
+    }
+    const double cellM2 = width * height / (Cells * Cells);
+    const auto isEmpty = [&](const QPointF& at) {
+        const size_t cell = cellOf(at);
+        return built[cell] < cellM2 * BuiltShare && streets[cell] > StreetsM;
+    };
+
+    const QTransform toMask(MaskPixels / width, 0, 0, -MaskPixels / height, MaskPixels / 2.0,
+                            MaskPixels / 2.0);
+    QImage occupied = occupiedGround(tile, toMask);
+    QPainter painter(&occupied);
+    painter.setTransform(toMask);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    for (const CityArea& area : tile.areas)
+        painter.drawPath(area.path); // no houses in parks either
+    const auto isFree = [&](const QPolygonF& outline) {
+        constexpr int Checks = 4;
+        for (int i = 0; i <= Checks; ++i) {
+            for (int j = 0; j <= Checks; ++j) {
+                const QPointF at = outline[0] + (outline[1] - outline[0]) * i / Checks +
+                                   (outline[3] - outline[0]) * j / Checks;
+                const QPoint pixel = toMask.map(at).toPoint();
+                if (!occupied.rect().contains(pixel) || occupied.constScanLine(pixel.y())[pixel.x()] > 60)
+                    return false;
+            }
+        }
+        return true;
+    };
+
+    CityRandom random(static_cast<std::uint32_t>(qHashMulti(11, tile.id.x, tile.id.y)));
+    for (const CityRoad& road : std::as_const(tile.roads)) {
+        if (!hasHouses(road))
+            continue;
+        for (const QPolygonF& line : road.lines) {
+            for (qsizetype i = 1; i < line.size(); ++i) {
+                const QLineF piece(line[i - 1], line[i]);
+                const double length = piece.length();
+                if (length < 8.0)
+                    continue;
+                const QPointF along(piece.dx() / length, piece.dy() / length);
+                for (const double direction : {-1.0, 1.0}) {
+                    const QPointF away(-along.y() * direction, along.x() * direction);
+                    for (double walked = random.real(0.0, 3.0); walked < length;) {
+                        const double front = random.real(8.0, 15.0);
+                        const double depth = random.real(9.0, 15.0);
+                        const QPointF corner =
+                            piece.p1() + along * walked + away * (road.widthM / 2.0 + random.real(2.2, 3.4));
+                        walked += front + (random.real() < 0.15 ? random.real(3.0, 9.0) : 0.4);
+                        if (walked > length + front / 2.0 || random.real() < 0.06 || !isEmpty(corner))
+                            continue;
+                        QPolygonF outline{corner, corner + along * front,
+                                          corner + along * front + away * depth, corner + away * depth};
+                        if (!isFree(outline))
+                            continue;
+                        painter.drawPolygon(outline);
+                        if (signedArea(outline) < 0.0)
+                            std::reverse(outline.begin(), outline.end());
+                        CityBuilding house;
+                        house.outline = outline;
+                        house.box = outline.boundingRect();
+                        house.seed = random.next();
+                        house.heightM = heightOf({front * depth, {}, 0.0}, style, random);
+                        tile.buildings.append(house);
+                    }
+                }
+            }
+        }
+    }
+}
+
 void plantTrees(CityTile& tile)
 {
     const double width = tile.sizeM.width();
@@ -431,6 +539,8 @@ CityTile CityTile::build(const TileId& id, const VectorTile& basemap, const Vect
         addParts(tile, readBuildings(tile, *layer, style, toMetres, true));
     readAreas(tile, basemap, toMetres);
     readRoads(tile, basemap, toMetres);
+    if (style.inventHouses)
+        inventHouses(tile, style);
     plantTrees(tile);
     return tile;
 }

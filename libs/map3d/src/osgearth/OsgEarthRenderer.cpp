@@ -10,19 +10,17 @@
 #include "terraglide/geocore/LocalFrame.h"
 #include "terraglide/tiles/MbtilesReader.h"
 
+#include <algorithm>
+#include <cmath>
+#include <osgEarth/GLUtils>
+#include <osgEarth/MapNode>
+#include <osgViewer/Viewer>
 #include <QLoggingCategory>
 #include <QMouseEvent>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
 #include <QSurfaceFormat>
 #include <QWheelEvent>
-
-#include <osgEarth/GLUtils>
-#include <osgEarth/MapNode>
-#include <osgViewer/Viewer>
-
-#include <algorithm>
-#include <cmath>
 
 namespace TerraGlide {
 
@@ -98,6 +96,7 @@ OsgEarthRenderer::~OsgEarthRenderer()
 void OsgEarthRenderer::loadCatalog(const DataCatalog& catalog)
 {
     const std::shared_ptr<const City> city = City::load(catalog);
+    const osg::ref_ptr<osgEarth::Map> previous = m_map;
     m_map = EarthMapBuilder::build(catalog, city);
     m_heights = std::make_shared<TerrainHeights>(); // the city's workers may still read the old ones
     m_heights->load(catalog);
@@ -120,6 +119,8 @@ void OsgEarthRenderer::loadCatalog(const DataCatalog& catalog)
         applyMap();
         doneCurrent();
     }
+    if (previous)
+        EarthMapBuilder::closeFiles(*previous);
 }
 
 void OsgEarthRenderer::setState(const SimulationState& state)
@@ -208,8 +209,9 @@ void OsgEarthRenderer::applyMap()
     if (!m_map)
         return;
     m_mapNode = new osgEarth::MapNode(m_map.get());
-    m_mapNode->getTerrainOptions().setColor(osgEarth::Color(0.72F, 0.68F, 0.58F, 1.0F)); // where there is no imagery
-    m_mapNode->getTerrainOptions().setTilePixelSize(192.0F);                             // sharper than the default
+    m_mapNode->getTerrainOptions().setColor(
+        osgEarth::Color(0.72F, 0.68F, 0.58F, 1.0F));         // where there is no imagery
+    m_mapNode->getTerrainOptions().setTilePixelSize(192.0F); // sharper than the default
     m_mapNode->setEnableLighting(false); // the satellite images already contain the sunlight
     installHaze(m_mapNode->getOrCreateStateSet());
 
@@ -262,9 +264,9 @@ void OsgEarthRenderer::logFrameRate()
     ++m_framesCounted;
     if (m_statistics.elapsed() < 5000)
         return;
-    qCDebug(logMap3d) << "frames per second:" << m_framesCounted * 1000.0 / static_cast<double>(m_statistics.elapsed())
-                      << "slowest frame (ms):" << m_slowestFrameMs
-                      << "city meshes:" << m_city.meshCount()
+    qCDebug(logMap3d) << "frames per second:"
+                      << m_framesCounted * 1000.0 / static_cast<double>(m_statistics.elapsed())
+                      << "slowest frame (ms):" << m_slowestFrameMs << "city meshes:" << m_city.meshCount()
                       << reinterpret_cast<const char*>(context()->functions()->glGetString(GL_RENDERER));
     m_framesCounted = 0;
     m_slowestFrameMs = 0;
@@ -358,7 +360,8 @@ void OsgEarthRenderer::updateLabels()
     for (const Label& label : m_labels) {
         if (!label.grounded || label.hidden)
             continue;
-        if ((label.world - eye).length() > (label.place.kind == Place::Kind::District ? DistrictRangeM : PeakRangeM))
+        if ((label.world - eye).length() >
+            (label.place.kind == Place::Kind::District ? DistrictRangeM : PeakRangeM))
             continue;
         if (m_marked && label.place.position.latitudeDeg == m_marked->place.position.latitudeDeg &&
             label.place.position.longitudeDeg == m_marked->place.position.longitudeDeg)

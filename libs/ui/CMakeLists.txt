@@ -24,4 +24,4 @@ tg_add_library(ui
         Qt6::Widgets)
 
 file(GLOB tg_fonts CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/resources/fonts/*.ttf)
-qt_add_resources(tg_ui tg_ui_fonts PREFIX / BASE ${PROJECT_SOURCE_DIR}/resources FILES ${tg_fonts})
+qt_add_resources(tg_ui tg_ui_fonts PREFIX / BASE ${PROJECT_SOURCE_DIR}/resources FILES ${tg_fonts} ${PROJECT_SOURCE_DIR}/resources/icons/tick.png)

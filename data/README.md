@@ -5,8 +5,8 @@ the buildings of Tehran, about ten minutes):
 
 ```bash
 micromamba create -p ../tools/envs/terraglide-tools -c conda-forge python=3.12 gdal pmtiles
-TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh            # both cities
-TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh yerevan    # only one
+TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh            # Yerevan, as published
+TG_ENV=../tools/envs/terraglide-tools bash tools/fetch-demo-data.sh tehran     # one more city for the tests
 ```
 
 After that the simulator needs no internet connection. Each city folder (`demo-yerevan/`, `demo-tehran/`) holds:
@@ -35,6 +35,8 @@ Notes:
 - The 3D city comes from the vector tiles. OpenStreetMap has nearly every building of Yerevan but only some of
   Tehran, hence the second file there. Few buildings carry a height; the simulator guesses the others from their
   size and the `city` section of the catalog (usual number of floors, roofs, wall colours).
-- `resources/catalogs/*.json` describe the maps. To add a city, add a catalog there, its files here and its id in
-  `MainWindow::loadMaps`.
+- `resources/catalogs/*.json` describe these two maps. Only Yerevan is in the published
+  program; Tehran is in the list when its files are here. Users add other cities in the program (`libs/maps`); those
+  maps live in the user's profile (`%LOCALAPPDATA%\TerraGlide\Paraglider Simulator\maps` on Windows,
+  `~/.local/share/TerraGlide/Paraglider Simulator/maps` on Linux) or in `TG_MAPS_DIR`.
 - Sources and licenses: [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

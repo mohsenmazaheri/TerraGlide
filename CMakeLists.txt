@@ -3,8 +3,8 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(TerraGlide
-    VERSION 0.2.0
-    DESCRIPTION "Paraglider Simulator: fly over offline 3D maps of Yerevan and Tehran"
+    VERSION 0.3.0
+    DESCRIPTION "Paraglider Simulator: fly over offline 3D maps of Yerevan and any city you add"
     LANGUAGES CXX)
 if(WIN32)
     enable_language(RC) # the program icon
@@ -28,7 +28,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(TerraGlideHelpers)
 
 # Qt 6.8 LTS is the minimum; newer Qt 6 releases work too.
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Sql LinguistTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Sql Network LinguistTools)
 find_package(ZLIB REQUIRED) # vector tiles are gzip-compressed
 qt_standard_project_setup(I18N_SOURCE_LANGUAGE en I18N_TRANSLATED_LANGUAGES hy fa)
 
@@ -58,12 +58,13 @@ message(STATUS "TerraGlide: osgEarth 3D renderer ${TG_HAVE_OSGEARTH} (osgEarth $
 tg_runtime_environment(TG_RUNTIME_ENV)
 tg_write_qt_conf()
 
-# Dependency direction: ui -> map3d, map2d, i18n -> sim, data, tiles -> geocore
+# Dependency direction: ui -> map3d, map2d, i18n -> sim, data, tiles -> geocore; maps -> data, tiles
 add_subdirectory(libs/geocore)
 add_subdirectory(libs/sim)
 add_subdirectory(libs/data)
 add_subdirectory(libs/tiles)
 add_subdirectory(libs/city)
+add_subdirectory(libs/maps)
 add_subdirectory(libs/i18n)
 add_subdirectory(libs/map3d)
 add_subdirectory(libs/map2d)
