@@ -12,7 +12,8 @@ namespace TerraGlide::Theme {
 
 void apply(QApplication& application)
 {
-    for (const char* file : {"Vazirmatn-Regular", "Vazirmatn-Bold", "NotoSansArmenian-Regular", "NotoSansArmenian-Bold"})
+    for (const char* file :
+         {"Vazirmatn-Regular", "Vazirmatn-Bold", "NotoSansArmenian-Regular", "NotoSansArmenian-Bold"})
         QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/%1.ttf").arg(QLatin1String(file)));
     QFont font;
     font.setFamilies({QStringLiteral("Vazirmatn"), QStringLiteral("Noto Sans Armenian")});
@@ -32,7 +33,8 @@ void apply(QApplication& application)
     palette.setColor(QPalette::Mid, Line);
     palette.setColor(QPalette::Dark, Panel.darker(130));
     palette.setColor(QPalette::Light, Line);
-    for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText, QPalette::ToolTipText, QPalette::BrightText})
+    for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText, QPalette::ToolTipText,
+                            QPalette::BrightText})
         palette.setColor(role, Text);
     for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(QPalette::Disabled, role, Muted.darker(130));
@@ -65,6 +67,17 @@ QSlider::handle:horizontal:hover { background: #FF8152; }
 QSlider::handle:horizontal:focus { background: #FFC52A; }
 QLabel#caption { color: #A5B4C7; }
 QLabel#value { font-weight: bold; }
+QLabel#warning { color: #FFC52A; }
+QPushButton:disabled, QPushButton#primary:disabled { background: #1A2532; border-color: #2A394D; color: #6F7F94; }
+QDialog QLineEdit { background: #22303D; border: 1px solid #36475F; border-radius: 6px; padding: 7px 10px; }
+QDialog QLineEdit:focus, QDialog QListWidget:focus { border-color: #FFC52A; }
+QDialog QListWidget { background: #0C131C; border: 1px solid #36475F; border-radius: 6px; padding: 4px; }
+QDialog QListWidget::item { padding: 7px 10px; border-radius: 4px; }
+QDialog QListWidget::item:selected { background: #36475F; color: #EEF2F7; }
+QCheckBox::indicator, QDialog QListWidget::indicator { width: 15px; height: 15px; border: 1px solid #8FA1B8; border-radius: 4px; background: #22303D; }
+QCheckBox::indicator:checked, QDialog QListWidget::indicator:checked { background: #FF6B35; border-color: #FF6B35; image: url(:/icons/tick.png); }
+QProgressBar { background: #22303D; border: none; border-radius: 3px; min-height: 6px; max-height: 6px; }
+QProgressBar::chunk { background: #FF6B35; border-radius: 3px; }
 )"));
 }
 

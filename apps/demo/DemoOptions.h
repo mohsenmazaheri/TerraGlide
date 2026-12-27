@@ -4,16 +4,15 @@
 
 #include "terraglide/sim/SimulationState.h"
 
+#include <optional>
 #include <QPointF>
 #include <QString>
 #include <QStringList>
 
-#include <optional>
-
 namespace TerraGlide::Demo {
 
 /// Command-line options of the demo:
-///   --map <tehran|yerevan>   start map (default: the last one used)
+///   --map <yerevan|id>       start map (default: the last one used)
 ///   --data <dir>             folder with the map files (default: see defaultDataRoot)
 ///   --lang <en|hy|fa>        start language (default: the last one used)
 ///   --camera <behind|pilot|orbit|above>

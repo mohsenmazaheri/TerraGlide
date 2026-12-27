@@ -4,10 +4,9 @@
 
 #include "terraglide/data/DataCatalog.h"
 
+#include <memory>
 #include <osg/ref_ptr>
 #include <osgEarth/Map>
-
-#include <memory>
 #include <string>
 
 namespace TerraGlide {
@@ -24,10 +23,14 @@ public:
     static void initializeOsgEarth();
 
     [[nodiscard]] static osg::ref_ptr<osgEarth::Map> build(const DataCatalog& catalog,
-                                                       const std::shared_ptr<const City>& city = nullptr);
+                                                           const std::shared_ptr<const City>& city = nullptr);
 
     /// osgEarth's name for a catalog vertical datum ("EGM2008" -> "egm2008"; empty = ellipsoid).
     [[nodiscard]] static std::string verticalDatumName(const QString& catalogValue);
+
+    /// Closes the files of a map that is no longer shown. Its worker threads keep the map alive for a while,
+    /// and Windows cannot delete open files.
+    static void closeFiles(const osgEarth::Map& map);
 };
 
 } // namespace TerraGlide

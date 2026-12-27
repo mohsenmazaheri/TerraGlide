@@ -23,7 +23,8 @@ std::optional<DataCatalog> fail(QString* error, const QString& message)
     return std::nullopt;
 }
 
-/// "city": {"lowFloors": [1, 2], "highFloors": [4, 9], "pitchedRoofs": 0.5, "walls": ["#d8cdbb", ...]}, all optional.
+/// "city": {"lowFloors": [1, 2], "highFloors": [4, 9], "pitchedRoofs": 0.5, "walls": ["#d8cdbb", ...],
+/// "inventHouses": true}, all optional.
 bool readCityStyle(const QJsonObject& object, CityStyle& style)
 {
     const auto range = [&object](const char* key, int& low, int& high) {
@@ -40,6 +41,7 @@ bool readCityStyle(const QJsonObject& object, CityStyle& style)
     style.pitchedRoofs = object.value(QLatin1String("pitchedRoofs")).toDouble(style.pitchedRoofs);
     if (!(style.pitchedRoofs >= 0.0 && style.pitchedRoofs <= 1.0))
         return false;
+    style.inventHouses = object.value(QLatin1String("inventHouses")).toBool();
     if (object.contains(QLatin1String("walls"))) {
         style.walls.clear();
         for (const QJsonValue& value : object.value(QLatin1String("walls")).toArray()) {
@@ -59,19 +61,24 @@ bool readCityStyle(const QJsonObject& object, CityStyle& style)
 QString layerKindToString(LayerKind kind)
 {
     switch (kind) {
-    case LayerKind::Elevation: return QStringLiteral("elevation");
-    case LayerKind::Imagery: return QStringLiteral("imagery");
-    case LayerKind::Features: return QStringLiteral("features");
-    case LayerKind::VectorTiles: return QStringLiteral("vectorTiles");
-    case LayerKind::Buildings: return QStringLiteral("buildings");
+    case LayerKind::Elevation:
+        return QStringLiteral("elevation");
+    case LayerKind::Imagery:
+        return QStringLiteral("imagery");
+    case LayerKind::Features:
+        return QStringLiteral("features");
+    case LayerKind::VectorTiles:
+        return QStringLiteral("vectorTiles");
+    case LayerKind::Buildings:
+        return QStringLiteral("buildings");
     }
     return {};
 }
 
 std::optional<LayerKind> layerKindFromString(const QString& text)
 {
-    for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features, LayerKind::VectorTiles,
-                           LayerKind::Buildings}) {
+    for (LayerKind kind : {LayerKind::Elevation, LayerKind::Imagery, LayerKind::Features,
+                           LayerKind::VectorTiles, LayerKind::Buildings}) {
         if (layerKindToString(kind) == text)
             return kind;
     }
@@ -106,7 +113,8 @@ std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const Q
         if (!value.isDouble())
             return fail(error, QStringLiteral("\"bounds\" must contain numbers"));
     }
-    catalog.m_bounds = {bounds[0].toDouble(), bounds[1].toDouble(), bounds[2].toDouble(), bounds[3].toDouble()};
+    catalog.m_bounds = {bounds[0].toDouble(), bounds[1].toDouble(), bounds[2].toDouble(),
+                        bounds[3].toDouble()};
     if (!catalog.m_bounds.isValid())
         return fail(error, QStringLiteral("\"bounds\" is not a valid area"));
 
@@ -123,8 +131,10 @@ std::optional<DataCatalog> DataCatalog::fromJson(const QByteArray& json, const Q
         catalog.m_homeHeadingDeg = home.value(QLatin1String("heading")).toDouble(0.0);
     }
 
-    if (root.contains(QLatin1String("city")) && !readCityStyle(root.value(QLatin1String("city")).toObject(), catalog.m_cityStyle))
-        return fail(error, QStringLiteral("\"city\" has a wrong number of floors, roof share or wall colour"));
+    if (root.contains(QLatin1String("city")) &&
+        !readCityStyle(root.value(QLatin1String("city")).toObject(), catalog.m_cityStyle))
+        return fail(error,
+                    QStringLiteral("\"city\" has a wrong number of floors, roof share or wall colour"));
 
     const QJsonArray layers = root.value(QLatin1String("layers")).toArray();
     if (layers.isEmpty())

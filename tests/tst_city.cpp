@@ -147,6 +147,55 @@ private slots:
         QVERIFY(triangulate({}, {}).isEmpty());
     }
 
+    void inventsHousesOnlyWhereTheMapHasNone()
+    {
+        // Streets everywhere; mapped houses in the western half only; a park in the south-east.
+        QList<Feature> streets;
+        for (int at = 256; at < 4096; at += 512) {
+            Feature street;
+            street.type = 2;
+            street.points = {{0, at}, {4096, at}};
+            street.tags = {{QStringLiteral("kind"), QStringLiteral("minor_road")},
+                           {QStringLiteral("kind_detail"), QStringLiteral("residential")}};
+            streets.append(street);
+        }
+        QList<Feature> houses;
+        for (int x = 40; x < 1980; x += 100) {
+            for (int y = 330; y < 4000; y += 512)
+                houses.append(square(QStringLiteral("building"), {x, y}, 80));
+        }
+        const auto map =
+            VectorTile::decode(TestTiles::layer(QStringLiteral("roads"), streets) +
+                               TestTiles::layer(QStringLiteral("buildings"), houses) +
+                               TestTiles::layer(QStringLiteral("landuse"),
+                                                {square(QStringLiteral("park"), {2600, 2600}, 1400)}));
+        QVERIFY(map);
+        const TileId id{CityTile::Zoom, Tile.x(), Tile.y()};
+        CityStyle style;
+        QCOMPARE(CityTile::build(id, *map, nullptr, style).buildings.size(), houses.size()); // off by default
+        style.inventHouses = true;
+        const CityTile tile = CityTile::build(id, *map, nullptr, style);
+        const auto added = tile.buildings.mid(houses.size());
+        QVERIFY2(added.size() > 100, qPrintable(QString::number(added.size())));
+        const double parkWest = (2600.0 / 4096.0 - 0.5) * tile.sizeM.width();
+        const double parkNorth = (0.5 - 2600.0 / 4096.0) * tile.sizeM.height();
+        for (qsizetype i = 0; i < added.size(); ++i) {
+            const CityBuilding& house = added[i];
+            QVERIFY(house.box.center().x() > -80.0); // the west is mapped
+            QVERIFY(areaOf(house.outline) > 60.0 && house.heightM > 2.0);
+            const bool inPark = house.box.center().x() > parkWest && house.box.right() < parkWest + 300.0 &&
+                                house.box.center().y() < parkNorth && house.box.top() > parkNorth - 300.0;
+            QVERIFY(!inPark);
+            for (const CityRoad& road : tile.roads)
+                QVERIFY(!road.path.intersects(house.box.adjusted(0.5, 0.5, -0.5, -0.5)) ||
+                        road.lines.size() > 1);
+            for (qsizetype j = 0; j < i; ++j)
+                QVERIFY(!house.box.adjusted(1.0, 1.0, -1.0, -1.0).intersects(added[j].box));
+        }
+        QCOMPARE(CityTile::build(id, *map, nullptr, style).buildings.size(),
+                 tile.buildings.size()); // the same every time
+    }
+
     void readsBuildings()
     {
         const City::TilePtr tile = m_city->tile(Tile.x(), Tile.y());
@@ -187,17 +236,24 @@ private slots:
     {
         const auto part = [](QPoint corner, int size, const char* from, const char* to) {
             return square(QStringLiteral("building_part"), corner, size,
-                          {{QStringLiteral("min_height"), QLatin1String(from)}, {QStringLiteral("height"), QLatin1String(to)}});
+                          {{QStringLiteral("min_height"), QLatin1String(from)},
+                           {QStringLiteral("height"), QLatin1String(to)}});
         };
-        const QByteArray tower = TestTiles::layer(
-            QStringLiteral("buildings"),
-            {square(QStringLiteral("building"), {1000, 1000}, 100, {{QStringLiteral("height"), QStringLiteral("435")}}),
-             square(QStringLiteral("building"), {1600, 1600}, 100, {{QStringLiteral("height"), QStringLiteral("20")}}),
-             part({1000, 1000}, 100, "0", "30"), part({1030, 1030}, 40, "30", "250"), part({950, 950}, 200, "250", "300")});
-        QVERIFY(TestTiles::writeMbtiles(m_dir.filePath(QStringLiteral("tower.mbtiles")), QStringLiteral("44.5,40.1,44.6,40.3"),
-                                        CityTile::Zoom, {{Tile, tower}}));
-        const auto catalog = DataCatalog::fromJson(R"({"version": 1, "name": "T", "bounds": [44.5, 40.1, 44.6, 40.3],
-            "layers": [{"id": "map", "kind": "vectorTiles", "path": "tower.mbtiles"}]})", QDir(m_dir.path()));
+        const QByteArray tower =
+            TestTiles::layer(QStringLiteral("buildings"),
+                             {square(QStringLiteral("building"), {1000, 1000}, 100,
+                                     {{QStringLiteral("height"), QStringLiteral("435")}}),
+                              square(QStringLiteral("building"), {1600, 1600}, 100,
+                                     {{QStringLiteral("height"), QStringLiteral("20")}}),
+                              part({1000, 1000}, 100, "0", "30"), part({1030, 1030}, 40, "30", "250"),
+                              part({950, 950}, 200, "250", "300")});
+        QVERIFY(TestTiles::writeMbtiles(m_dir.filePath(QStringLiteral("tower.mbtiles")),
+                                        QStringLiteral("44.5,40.1,44.6,40.3"), CityTile::Zoom,
+                                        {{Tile, tower}}));
+        const auto catalog =
+            DataCatalog::fromJson(R"({"version": 1, "name": "T", "bounds": [44.5, 40.1, 44.6, 40.3],
+            "layers": [{"id": "map", "kind": "vectorTiles", "path": "tower.mbtiles"}]})",
+                                  QDir(m_dir.path()));
         const City::TilePtr tile = City::load(*catalog)->tile(Tile.x(), Tile.y());
         QCOMPARE(tile->buildings.size(), 4); // the plain block of the tower is gone, its neighbour is not
         QCOMPARE(tile->buildings[0].heightM, 20.0);

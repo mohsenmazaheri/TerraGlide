@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #include "DemoOptions.h"
 #include "MainWindow.h"
-
 #include "terraglide/i18n/LanguageManager.h"
 #include "terraglide/ui/FlightControlPanel.h"
 #include "terraglide/ui/JoystickWidget.h"
@@ -55,7 +54,8 @@ int main(int argc, char* argv[])
     QApplication::setApplicationVersion(QStringLiteral(TG_VERSION));
     useBundledGeoData(QApplication::applicationDirPath());
     Theme::apply(app);
-    const auto options = Demo::DemoOptions::parse(QApplication::arguments(), QApplication::applicationDirPath());
+    const auto options =
+        Demo::DemoOptions::parse(QApplication::arguments(), QApplication::applicationDirPath());
 
     QSettings settings;
     const auto choose = [&settings](const QString& option, const QString& key) {
@@ -65,7 +65,7 @@ int main(int argc, char* argv[])
     languages.setLanguage(LanguageManager::fromCode(choose(options.language, QStringLiteral("language"))));
 
     Demo::MainWindow window(languages);
-    window.loadMaps(options.dataRoot);
+    window.loadMaps(options.dataRoot, MapStore::defaultRoot());
     if (!window.showMap(choose(options.map, QStringLiteral("map"))) && !window.mapIds().isEmpty())
         window.showMap(window.mapIds().constFirst());
     if (options.camera)
@@ -79,9 +79,10 @@ int main(int argc, char* argv[])
         QObject::connect(&window, &Demo::MainWindow::mapChanged, &app,
                          [&settings](const QString& id) { settings.setValue(QStringLiteral("map"), id); });
     } else {
-        QTimer::singleShot(options.screenshotDelaySeconds * 1000, &window, [&window, file = options.screenshotFile] {
-            QCoreApplication::exit(window.grab().save(file) ? 0 : 1);
-        });
+        QTimer::singleShot(options.screenshotDelaySeconds * 1000, &window,
+                           [&window, file = options.screenshotFile] {
+                               QCoreApplication::exit(window.grab().save(file) ? 0 : 1);
+                           });
     }
     window.showMaximized();
     window.mapSim()->controller().start();

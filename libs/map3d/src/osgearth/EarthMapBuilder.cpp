@@ -4,17 +4,22 @@
 
 #include "osgearth/StreetImageLayer.h"
 
+#include <cpl_conv.h>
+#include <mutex>
 #include <osgEarth/Common>
 #include <osgEarth/GDAL>
-
-#include <mutex>
 
 namespace TerraGlide {
 
 void EarthMapBuilder::initializeOsgEarth()
 {
     static std::once_flag once;
-    std::call_once(once, [] { osgEarth::initialize(); });
+    std::call_once(once, [] {
+        osgEarth::initialize();
+        // osgEarth switches this off; then GDAL cannot open files in folders with Persian or Armenian names
+        // on Windows.
+        CPLSetConfigOption("GDAL_FILENAME_IS_UTF8", "YES");
+    });
 }
 
 std::string EarthMapBuilder::verticalDatumName(const QString& catalogValue)
@@ -22,7 +27,8 @@ std::string EarthMapBuilder::verticalDatumName(const QString& catalogValue)
     return catalogValue.trimmed().toLower().toStdString();
 }
 
-osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog, const std::shared_ptr<const City>& city)
+osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog,
+                                                   const std::shared_ptr<const City>& city)
 {
     initializeOsgEarth();
     osg::ref_ptr<osgEarth::Map> map = new osgEarth::Map();
@@ -58,6 +64,17 @@ osg::ref_ptr<osgEarth::Map> EarthMapBuilder::build(const DataCatalog& catalog, c
     if (city)
         map->addLayer(new StreetImageLayer(city));
     return map;
+}
+
+void EarthMapBuilder::closeFiles(const osgEarth::Map& map)
+{
+    osgEarth::LayerVector layers;
+    map.getLayers(layers);
+    for (const auto& layer : layers) {
+        if (dynamic_cast<osgEarth::GDALElevationLayer*>(layer.get()) ||
+            dynamic_cast<osgEarth::GDALImageLayer*>(layer.get()))
+            layer->close(); // waits for threads that are reading
+    }
 }
 
 } // namespace TerraGlide

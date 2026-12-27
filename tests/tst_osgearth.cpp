@@ -6,19 +6,17 @@
 #include "osgearth/OsgEarthRenderer.h"
 #include "terraglide/map3d/IMapRenderer.h"
 
-#include <QFile>
-#include <QTemporaryDir>
-#include <QTest>
-#include <QWidget>
-
+#include <algorithm>
+#include <cmath>
 #include <osg/ComputeBoundsVisitor>
 #include <osg/Geometry>
 #include <osgEarth/ElevationLayer>
 #include <osgEarth/GDAL>
 #include <osgEarth/ImageLayer>
-
-#include <algorithm>
-#include <cmath>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QWidget>
 
 using namespace TerraGlide;
 
@@ -67,16 +65,51 @@ private slots:
         QVERIFY(dynamic_cast<osgEarth::GDALImageLayer*>(layers[1].get()));
     }
 
+    void readsFilesInAnyAlphabet()
+    {
+        QTemporaryDir root;
+        const QDir folder(root.filePath(QStringLiteral("نقشه‌ها Քարտեզներ")));
+        QVERIFY(folder.mkpath(QStringLiteral(".")));
+        QFile dem(folder.filePath(QStringLiteral("dem.asc")));
+        QVERIFY(dem.open(QIODevice::WriteOnly));
+        dem.write("ncols 2\nnrows 2\nxllcorner 44.0\nyllcorner 40.0\ncellsize 0.5\n700 700\n700 700\n");
+        dem.close();
+        QFile srs(folder.filePath(QStringLiteral("dem.prj")));
+        QVERIFY(srs.open(QIODevice::WriteOnly));
+        srs.write(
+            R"(GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]])");
+        srs.close();
+        const auto catalog =
+            DataCatalog::fromJson(R"({"version": 1, "name": "Far", "bounds": [44, 40, 45, 41],
+            "layers": [{"id": "dem", "kind": "elevation", "path": "dem.asc"}]})",
+                                  folder);
+        QVERIFY(catalog);
+        TerrainHeights heights;
+        heights.load(*catalog);
+        QCOMPARE(heights.at({40.5, 44.5, 0.0}), std::optional(700.0));
+        auto map = EarthMapBuilder::build(*catalog);
+        const osg::ref_ptr<osgEarth::ElevationLayer> layer = map->getLayer<osgEarth::ElevationLayer>();
+        QVERIFY(layer);
+        QVERIFY2(layer->isOpen(), layer->getStatus().message().c_str());
+        EarthMapBuilder::closeFiles(*map);
+        QVERIFY(!layer->isOpen());
+        map = nullptr;
+        QVERIFY(dem.remove()); // Windows refuses while a file is open
+    }
+
     void buildsHousesAndTrees()
     {
         // Flat ground at 1000 m around one house with a courtyard, one bungalow and a tree.
         QTemporaryDir root;
         QFile dem(root.filePath(QStringLiteral("dem.asc")));
         QVERIFY(dem.open(QIODevice::WriteOnly));
-        dem.write("ncols 3\nnrows 3\nxllcorner 44.0\nyllcorner 39.6\ncellsize 0.4\n1000 1000 1000\n1000 1000 1000\n1000 1000 1000\n");
+        dem.write("ncols 3\nnrows 3\nxllcorner 44.0\nyllcorner 39.6\ncellsize 0.4\n1000 1000 1000\n1000 1000 "
+                  "1000\n1000 1000 1000\n");
         dem.close();
-        const auto catalog = DataCatalog::fromJson(R"({"version": 1, "name": "Flat", "bounds": [44, 40, 45, 41],
-            "layers": [{"id": "dem", "kind": "elevation", "path": "dem.asc"}]})", QDir(root.path()));
+        const auto catalog =
+            DataCatalog::fromJson(R"({"version": 1, "name": "Flat", "bounds": [44, 40, 45, 41],
+            "layers": [{"id": "dem", "kind": "elevation", "path": "dem.asc"}]})",
+                                  QDir(root.path()));
         QVERIFY(catalog);
         TerrainHeights heights;
         heights.load(*catalog);
@@ -103,13 +136,15 @@ private slots:
         const auto trees = CityMesh::trees(tile, heights);
         QVERIFY(houses && trees);
         const osg::BoundingBox box = houses->getBoundingBox();
-        QVERIFY(std::abs(box.xMin() + 30.6F) < 0.5F && std::abs(box.xMax() - 40.0F) < 0.01F); // eaves stand out
+        QVERIFY(std::abs(box.xMin() + 30.6F) < 0.5F &&
+                std::abs(box.xMax() - 40.0F) < 0.01F); // eaves stand out
         QVERIFY(box.zMin() < 1000.0F && box.zMax() >= 1030.0F && box.zMax() < 1034.0F);
         QVERIFY(trees->getBoundingBox().zMax() > 1007.0F && trees->getBoundingBox().zMax() < 1013.0F);
         for (const auto& mesh : {houses, trees}) {
             const auto* indices = dynamic_cast<const osg::DrawElementsUInt*>(mesh->getPrimitiveSet(0));
             QVERIFY(indices && !indices->empty() && indices->size() % 3 == 0);
-            QVERIFY(*std::max_element(indices->begin(), indices->end()) < mesh->getVertexArray()->getNumElements());
+            QVERIFY(*std::max_element(indices->begin(), indices->end()) <
+                    mesh->getVertexArray()->getNumElements());
         }
         QVERIFY(!CityMesh::buildings(CityTile(), style, heights)); // an empty tile has no mesh
     }
@@ -130,9 +165,12 @@ private slots:
         QTest::addColumn<QString>("id");
         QTest::addColumn<GeoPoint>("place");
         QTest::addColumn<double>("aboveEllipsoid");
-        QTest::newRow("Republic Square, Yerevan") << QStringLiteral("yerevan") << GeoPoint{40.1777, 44.5126, 0.0} << 1015.0;
-        QTest::newRow("Mount Ararat") << QStringLiteral("yerevan") << GeoPoint{39.7019, 44.2983, 0.0} << 5140.0;
-        QTest::newRow("Azadi Square, Tehran") << QStringLiteral("tehran") << GeoPoint{35.6997, 51.3380, 0.0} << 1185.0;
+        QTest::newRow("Republic Square, Yerevan")
+            << QStringLiteral("yerevan") << GeoPoint{40.1777, 44.5126, 0.0} << 1015.0;
+        QTest::newRow("Mount Ararat")
+            << QStringLiteral("yerevan") << GeoPoint{39.7019, 44.2983, 0.0} << 5140.0;
+        QTest::newRow("Azadi Square, Tehran")
+            << QStringLiteral("tehran") << GeoPoint{35.6997, 51.3380, 0.0} << 1185.0;
         QTest::newRow("Tochal") << QStringLiteral("tehran") << GeoPoint{35.8836, 51.4195, 0.0} << 3930.0;
     }
 
@@ -141,8 +179,9 @@ private slots:
         QFETCH(QString, id);
         QFETCH(GeoPoint, place);
         QFETCH(double, aboveEllipsoid);
-        const auto catalog = DataCatalog::load(QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/%1.json").arg(id),
-                                               QDir(QStringLiteral(TG_SOURCE_DIR "/data")));
+        const auto catalog =
+            DataCatalog::load(QStringLiteral(TG_SOURCE_DIR "/resources/catalogs/%1.json").arg(id),
+                              QDir(QStringLiteral(TG_SOURCE_DIR "/data")));
         QVERIFY(catalog);
         if (!catalog->missingFiles().isEmpty())
             QSKIP("map data not built (tools/fetch-demo-data.sh)");

@@ -21,9 +21,9 @@ struct CityBuilding
     QPolygonF outline;      ///< counter-clockwise, first point not repeated
     QList<QPolygonF> holes; ///< clockwise courtyards
     QRectF box;
-    double heightM = 0.0;    ///< of the top, above the ground
-    double fromM = 0.0;      ///< of the underside; more than 0 for the upper parts of a tower
-    bool bareShaft = false;  ///< the shaft or mast of a very tall tower: concrete without windows
+    double heightM = 0.0;   ///< of the top, above the ground
+    double fromM = 0.0;     ///< of the underside; more than 0 for the upper parts of a tower
+    bool bareShaft = false; ///< the shaft or mast of a very tall tower: concrete without windows
     std::uint32_t seed = 0; ///< picks colours and details, the same every time
 };
 
@@ -84,7 +84,8 @@ struct CityTile
 
     /// `buildings` is a tile of the optional buildings file; without it the basemap's buildings are used.
     /// Landmarks that OpenStreetMap describes in parts (Milad Tower) are always built from the basemap.
-    /// Heights that the map does not know are guessed from the size of the building and `style`.
+    /// Heights that the map does not know are guessed from the size of the building and `style`. With
+    /// CityStyle::inventHouses, streets without any mapped buildings get made-up houses on both sides.
     static CityTile build(const TileId& id, const VectorTile& basemap, const VectorTile* buildings,
                           const CityStyle& style);
 

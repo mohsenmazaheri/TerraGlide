@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-TerraGlide-Proprietary
 #
 # Builds the offline demo maps in data/ (Linux, macOS, Git Bash on Windows):
-#   data/demo-tehran/  and  data/demo-yerevan/, each with
+#   data/demo-yerevan/  and, if you ask for it,  data/demo-tehran/, each with
 #     dem.tif              elevation of the city area, 30 m
 #     dem_context.tif      elevation of the wider region, ~90 m (the mountains on the horizon)
 #     imagery.tif          Sentinel-2 true colour of the city area, 10 m
@@ -13,7 +13,7 @@
 #
 # Needs curl, gdalwarp (GDAL >= 3.6) and a python with the `pmtiles` package on PATH. Easiest:
 #   micromamba create -p <env> -c conda-forge python=3.12 gdal pmtiles
-#   TG_ENV=<env> bash tools/fetch-demo-data.sh [tehran] [yerevan] [--force]
+#   TG_ENV=<env> bash tools/fetch-demo-data.sh [yerevan] [tehran] [--force]     # Yerevan without a name
 #
 # Roughly 100 to 150 MB are downloaded per city, 125 MB more for the buildings of Tehran; finished files are kept unless --force is given.
 set -euo pipefail
@@ -26,7 +26,7 @@ for arg in "$@"; do
     *) echo "usage: fetch-demo-data.sh [tehran] [yerevan] [--force]" >&2; exit 2 ;;
   esac
 done
-[[ ${#CITIES[@]} -gt 0 ]] || CITIES=(tehran yerevan)
+[[ ${#CITIES[@]} -gt 0 ]] || CITIES=(yerevan)
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RAW="$ROOT/data/raw"
